@@ -450,7 +450,7 @@
             </p>
           </div>
 
-          <!-- Multi-Select KPI Dropdown -->
+          <!-- Multi-Select KPI Dropdown + From/To Range -->
           <div class="flex flex-wrap items-center gap-2">
             <!-- Chart Date Range: From -> To -->
             <div class="flex flex-wrap items-center gap-1.5 bg-brand-cream/70 border border-brand-border rounded-xl px-2.5 py-1.5">
@@ -601,7 +601,7 @@
         </div>
         <div class="flex items-center justify-between gap-2 pt-1">
           <button id="clearSheetUrlBtn" type="button" class="px-3.5 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-[12px] font-bold cursor-pointer">
-            Clear Saved URL
+            Reset to Default
           </button>
           <div class="flex items-center gap-2">
             <button id="cancelSheetModalBtn" type="button" class="px-4 py-2 rounded-xl border border-brand-border text-[12.5px] font-bold text-brand-maroon hover:bg-brand-beige/50 cursor-pointer">
@@ -670,8 +670,9 @@
 
   <script>
     // =========================================================================
-    // CONSTANTS & LOCAL STORAGE KEYS (ZERO FAKE KPIS OR HARDCODED URLS)
+    // CONSTANTS & LOCAL STORAGE KEYS (PERMANENT API URL, ZERO FAKE KPIS)
     // =========================================================================
+    const DEFAULT_GAS_API_URL = 'https://script.google.com/a/macros/talabat.com/s/AKfycbwND1I1t4CPcm-GFDEpnRJ15KkCMscfCs7igCKPsmPnAlNyYCt9-Lk16mGfJUiXprz3/exec';
     const ISSUES_STORAGE_KEY = 'tmart_sheraton_issues_v4';
     const RIDERS_STORAGE_KEY = 'tmart_sheraton_riders_v2';
     const SHEET_URL_KEY = 'tmart_sheraton_gas_api_url_v1';
@@ -705,7 +706,7 @@
     // APPS SCRIPT API MODAL & 2-TIER AUTOMATIC FETCHING (JSON + JSONP)
     // =========================================================================
     function getSavedSheetInput() {
-      return (localStorage.getItem(SHEET_URL_KEY) || '').trim();
+      return (localStorage.getItem(SHEET_URL_KEY) || DEFAULT_GAS_API_URL).trim();
     }
 
     // Convert Apps Script JSON payload { headers: [...], rows: [{ col: val }] } into matrix
@@ -1166,7 +1167,7 @@
       saveIssues(issues);
       saveRiderName(riderName);
 
-      // Sync to Google Sheet "Issues" tab via Apps Script doPost
+      // Sync to Google Sheet "issue" tab via Apps Script doPost
       const apiUrl = getSavedSheetInput();
       if (apiUrl) {
         fetch(apiUrl, {
@@ -1285,353 +1286,191 @@
         // Both tiers failed
         dashboardData = [];
         dynamicKpiCols = [];
-        selectedMetrics = new Set();
-        setSheetStatus('error', 'Not Connected — check API URL or upload CSV');
+        selectedMetrics.clear();
+        setSheetStatus('error', 'Unable to connect — check Deploy (Anyone)');
         populateDateFilterDropdown();
+        populateChartRangeDropdowns();
         renderKPISelectMenu();
         renderKPIs();
         renderTrendChart();
-        showToast('error', 'Could not fetch from Apps Script API. Verify the URL or use Paste / Upload CSV.');
+        showToast('error', 'Failed to reach Apps Script API. Check Deployment access (Anyone).');
       } finally {
         icon.classList.remove('animate-spin');
       }
     }
 
-    // Apps Script API Modal Handlers
-    const sheetModal = document.getElementById('sheetModal');
-    document.getElementById('openSheetModalBtn').addEventListener('click', () => {
-      document.getElementById('sheetUrlInput').value = getSavedSheetInput();
-      sheetModal.classList.remove('hidden');
-    });
-    document.getElementById('closeSheetModalBtn').addEventListener('click', () => sheetModal.classList.add('hidden'));
-    document.getElementById('cancelSheetModalBtn').addEventListener('click', () => sheetModal.classList.add('hidden'));
-    sheetModal.addEventListener('click', (e) => {
-      if (e.target === sheetModal) sheetModal.classList.add('hidden');
-    });
-
-    document.getElementById('saveSheetUrlBtn').addEventListener('click', () => {
-      const val = document.getElementById('sheetUrlInput').value.trim();
-      if (!val) {
-        showToast('error', 'Please paste your Apps Script Web App URL.');
-        return;
-      }
-      localStorage.setItem(SHEET_URL_KEY, val);
-      sheetModal.classList.add('hidden');
-      fetchSheetWithTwoTiers(val);
-    });
-
-    document.getElementById('clearSheetUrlBtn').addEventListener('click', () => {
-      localStorage.removeItem(SHEET_URL_KEY);
-      document.getElementById('sheetUrlInput').value = '';
-      dashboardData = [];
-      dynamicKpiCols = [];
-      selectedMetrics = new Set();
-      setSheetStatus('idle', 'Not Connected');
-      populateDateFilterDropdown();
-      renderKPISelectMenu();
-      renderKPIs();
-      renderTrendChart();
-      sheetModal.classList.add('hidden');
-      showToast('info', 'Saved API URL cleared.');
-    });
-
-    document.getElementById('refreshSheetBtn').addEventListener('click', () => {
-      const saved = getSavedSheetInput();
-      if (!saved) {
-        document.getElementById('openSheetModalBtn').click();
-        showToast('info', 'Paste your Apps Script Web App URL first.');
-        return;
-      }
-      fetchSheetWithTwoTiers(saved);
-    });
-
-    // Paste / Upload CSV Modal Handlers
-    const csvModal = document.getElementById('csvModal');
-    document.getElementById('openCsvModalBtn').addEventListener('click', () => csvModal.classList.remove('hidden'));
-    document.getElementById('closeCsvModalBtn').addEventListener('click', () => csvModal.classList.add('hidden'));
-    document.getElementById('cancelCsvModalBtn').addEventListener('click', () => csvModal.classList.add('hidden'));
-    csvModal.addEventListener('click', (e) => {
-      if (e.target === csvModal) csvModal.classList.add('hidden');
-    });
-
-    document.getElementById('applyPasteCsvBtn').addEventListener('click', () => {
-      const text = document.getElementById('pasteCsvTextarea').value.trim();
-      if (!text) {
-        showToast('error', 'Please paste CSV content first.');
-        return;
-      }
-      const ok = applyMatrixData(parseCSV(text), 'CSV Loaded');
-      if (ok) {
-        csvModal.classList.add('hidden');
-        showToast('success', `Loaded ${dashboardData.length} rows & ${dynamicKpiCols.length} real KPIs.`);
-      } else {
-        showToast('error', 'Could not detect numeric KPI columns in the pasted CSV.');
-      }
-    });
-
-    document.getElementById('manualCsvInput').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const ok = applyMatrixData(parseCSV(String(reader.result || '')), 'CSV Loaded');
-        if (ok) {
-          csvModal.classList.add('hidden');
-          showToast('success', `Loaded ${dashboardData.length} rows from ${escapeHtml(file.name)}.`);
-        } else {
-          showToast('error', 'No valid numeric KPI columns found in file.');
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = '';
-    });
-
     // =========================================================================
-    // DATE FILTER, DYNAMIC KPI CARDS & TREND CHART
+    // RENDER: DATE DROPDOWNS, KPI CARDS, TREND CHART & ISSUES TABLE
     // =========================================================================
-    function getFilteredSheetData() {
-      if (selectedDateFilter === 'ALL') return dashboardData;
-      return dashboardData.filter((r) => r.date === selectedDateFilter);
-    }
-
     function populateDateFilterDropdown() {
-      const select = document.getElementById('dashboardDateFilter');
-      if (!select) return;
-      const uniqueDates = new Set();
+      const sel = document.getElementById('dashboardDateFilter');
+      if (!sel) return;
+      const datesSet = new Set();
       dashboardData.forEach((r) => {
-        if (r.date) uniqueDates.add(r.date);
+        if (r.date) datesSet.add(r.date);
       });
       getIssues().forEach((i) => {
         const d = formatDateShort(i.timestamp);
-        if (d) uniqueDates.add(d);
+        if (d) datesSet.add(d);
       });
-
-      if (!uniqueDates.has(selectedDateFilter)) {
+      const prev = sel.value || 'ALL';
+      sel.innerHTML =
+        `<option value="ALL">All Dates</option>` +
+        Array.from(datesSet)
+          .map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`)
+          .join('');
+      if (Array.from(datesSet).includes(prev)) {
+        sel.value = prev;
+        selectedDateFilter = prev;
+      } else {
+        sel.value = 'ALL';
         selectedDateFilter = 'ALL';
       }
-
-      const options = [`<option value="ALL">All Dates</option>`];
-      Array.from(uniqueDates).forEach((d) => {
-        options.push(`<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`);
-      });
-      select.innerHTML = options.join('');
-      select.value = selectedDateFilter;
     }
 
     function populateChartRangeDropdowns() {
       const fromSel = document.getElementById('chartFromDate');
       const toSel = document.getElementById('chartToDate');
       if (!fromSel || !toSel) return;
-
       if (!dashboardData.length) {
-        fromSel.innerHTML = '<option value="0">—</option>';
-        toSel.innerHTML = '<option value="0">—</option>';
+        fromSel.innerHTML = `<option value="0">—</option>`;
+        toSel.innerHTML = `<option value="0">—</option>`;
         chartFromDateIdx = 0;
         chartToDateIdx = 0;
         return;
       }
-
       const opts = dashboardData
         .map((r, idx) => `<option value="${idx}">${escapeHtml(r.date)}</option>`)
         .join('');
-
       fromSel.innerHTML = opts;
       toSel.innerHTML = opts;
-
       chartFromDateIdx = 0;
       chartToDateIdx = dashboardData.length - 1;
-      fromSel.value = String(chartFromDateIdx);
+      fromSel.value = '0';
       toSel.value = String(chartToDateIdx);
-    }
-
-    document.getElementById('chartFromDate').addEventListener('change', (e) => {
-      chartFromDateIdx = parseInt(e.target.value, 10) || 0;
-      if (chartFromDateIdx > chartToDateIdx) {
-        chartToDateIdx = chartFromDateIdx;
-        document.getElementById('chartToDate').value = String(chartToDateIdx);
-      }
-      renderTrendChart();
-    });
-
-    document.getElementById('chartToDate').addEventListener('change', (e) => {
-      chartToDateIdx = parseInt(e.target.value, 10) || 0;
-      if (chartToDateIdx < chartFromDateIdx) {
-        chartFromDateIdx = chartToDateIdx;
-        document.getElementById('chartFromDate').value = String(chartFromDateIdx);
-      }
-      renderTrendChart();
-    });
-
-    document.getElementById('resetChartRangeBtn').addEventListener('click', () => {
-      if (!dashboardData.length) return;
-      chartFromDateIdx = 0;
-      chartToDateIdx = dashboardData.length - 1;
-      document.getElementById('chartFromDate').value = String(chartFromDateIdx);
-      document.getElementById('chartToDate').value = String(chartToDateIdx);
-      renderTrendChart();
-    });
-
-    document.getElementById('dashboardDateFilter').addEventListener('change', (e) => {
-      selectedDateFilter = e.target.value;
-      renderKPIs();
-      renderTrendChart();
-      renderIssuesDashboard();
-    });
-
-    function computeAggregate(col) {
-      const source = getFilteredSheetData();
-      const vals = source.map((r) => r.values[col.key]).filter((v) => v !== null && !isNaN(v));
-      if (!vals.length) return null;
-      if (col.isSum) return vals.reduce((a, b) => a + b, 0);
-      return vals.reduce((a, b) => a + b, 0) / vals.length;
-    }
-
-    function renderKPIs() {
-      const grid = document.getElementById('kpiGrid');
-      const sourceCount = getFilteredSheetData().length;
-
-      if (!dynamicKpiCols.length || !dashboardData.length) {
-        grid.innerHTML = `
-          <div class="col-span-full bg-white border border-brand-border/80 rounded-2xl p-8 text-center shadow-sm">
-            <div class="text-[15px] font-extrabold text-brand-maroon">No live KPI data loaded</div>
-            <p class="text-[13px] text-[#7D6E66] mt-1.5">
-              Zero fake or placeholder KPIs are shown. Click <strong>Connect API URL</strong> to paste your Apps Script <code>/exec</code> URL, or use <strong>Paste / Upload CSV</strong>.
-            </p>
-          </div>`;
-        return;
-      }
-
-      grid.innerHTML = dynamicKpiCols
-        .map((col, idx) => {
-          const rawVal = computeAggregate(col);
-          let displayVal = '—';
-          if (rawVal !== null) {
-            if (col.isPercent) displayVal = `${rawVal.toFixed(1)}%`;
-            else if (col.isSum) displayVal = Math.round(rawVal).toLocaleString('en-US');
-            else displayVal = col.hasDecimals ? rawVal.toFixed(1) : Math.round(rawVal).toLocaleString('en-US');
-          }
-
-          if (idx === 0) {
-            return `
-            <div class="bg-brand-orange text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-col justify-between">
-              <div class="text-[10.5px] font-bold tracking-wider uppercase text-white/90 break-words">${escapeHtml(col.label)}</div>
-              <div class="text-[26px] sm:text-[28px] font-extrabold leading-none mt-2.5">${displayVal}</div>
-              <div class="text-[11px] font-semibold text-brand-lime mt-2">${selectedDateFilter === 'ALL' ? `${sourceCount} rows` : escapeHtml(selectedDateFilter)}</div>
-            </div>`;
-          }
-
-          return `
-          <div class="bg-white border border-brand-border/60 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
-            <div class="text-[10px] font-bold tracking-wider uppercase text-[#6E5E56] leading-snug break-words">${escapeHtml(col.label)}</div>
-            <div class="text-[24px] sm:text-[26px] font-extrabold text-brand-maroon leading-none mt-2.5">${displayVal}</div>
-            <div class="text-[10.5px] font-medium text-[#9A8D84] mt-2">${col.isSum ? 'total' : 'avg'} · ${selectedDateFilter === 'ALL' ? 'all dates' : escapeHtml(selectedDateFilter)}</div>
-          </div>`;
-        })
-        .join('');
     }
 
     function renderKPISelectMenu() {
       const menu = document.getElementById('kpiSelectMenu');
       const label = document.getElementById('kpiSelectLabel');
+      if (!menu || !label) return;
       label.textContent = `${selectedMetrics.size} KPI${selectedMetrics.size === 1 ? '' : 's'} selected`;
-
       if (!dynamicKpiCols.length) {
-        menu.innerHTML = `<div class="px-3 py-2 text-[12px] text-[#7D6E66]">No KPIs loaded yet</div>`;
+        menu.innerHTML = `<div class="text-[12px] text-[#8B7D74] p-2 text-center">No KPI columns loaded</div>`;
         return;
       }
-
       menu.innerHTML = dynamicKpiCols
-        .map(
-          (m) => `
-          <label class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-brand-cream cursor-pointer text-[12.5px] font-semibold text-brand-maroon">
-            <input
-              type="checkbox"
-              data-metric="${escapeHtml(m.key)}"
-              ${selectedMetrics.has(m.key) ? 'checked' : ''}
-              class="accent-[#FF5A00] w-4 h-4 rounded"
-            />
-            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${m.color}"></span>
-            <span class="truncate" title="${escapeHtml(m.label)}">${escapeHtml(m.label)}</span>
-          </label>`
-        )
+        .map((col) => {
+          const checked = selectedMetrics.has(col.key) ? 'checked' : '';
+          return `
+            <label class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-brand-beige/60 cursor-pointer text-[12.5px] font-semibold text-brand-maroon">
+              <input type="checkbox" data-kpi-key="${escapeHtml(col.key)}" ${checked} class="accent-brand-orange w-4 h-4 rounded cursor-pointer" />
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${col.color}"></span>
+              <span class="truncate">${escapeHtml(col.label)}</span>
+            </label>`;
+        })
         .join('');
 
       menu.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
         cb.addEventListener('change', (e) => {
-          const key = e.target.getAttribute('data-metric');
+          const key = e.target.getAttribute('data-kpi-key');
           if (e.target.checked) selectedMetrics.add(key);
-          else if (selectedMetrics.size > 1) selectedMetrics.delete(key);
-          else e.target.checked = true;
+          else selectedMetrics.delete(key);
           label.textContent = `${selectedMetrics.size} KPI${selectedMetrics.size === 1 ? '' : 's'} selected`;
           renderTrendChart();
         });
       });
     }
 
-    document.getElementById('kpiSelectBtn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      document.getElementById('kpiSelectMenu').classList.toggle('hidden');
-    });
-
-    document.addEventListener('click', (e) => {
-      const menu = document.getElementById('kpiSelectMenu');
-      const btn = document.getElementById('kpiSelectBtn');
-      if (!menu.contains(e.target) && !btn.contains(e.target)) {
-        menu.classList.add('hidden');
+    function renderKPIs() {
+      const grid = document.getElementById('kpiGrid');
+      if (!grid) return;
+      if (!dashboardData.length || !dynamicKpiCols.length) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-brand-border/70 p-6 text-center">
+            <div class="text-[14px] font-extrabold text-brand-maroon">No live sheet data loaded</div>
+            <div class="text-[12px] text-[#7D6E66] mt-1">Click <strong>Refresh Data</strong> or <strong>Paste / Upload CSV</strong>. Zero fake KPIs are shown.</div>
+          </div>`;
+        return;
       }
-    });
+
+      const rows =
+        selectedDateFilter === 'ALL'
+          ? dashboardData
+          : dashboardData.filter((r) => r.date === selectedDateFilter);
+
+      grid.innerHTML = dynamicKpiCols
+        .map((col, idx) => {
+          const nums = rows
+            .map((r) => r.values[col.key])
+            .filter((v) => v !== null && v !== undefined && !isNaN(v));
+          let displayVal = '—';
+          if (nums.length) {
+            const agg = col.isSum
+              ? nums.reduce((a, b) => a + b, 0)
+              : nums.reduce((a, b) => a + b, 0) / nums.length;
+            const formatted = col.hasDecimals || !col.isSum ? agg.toFixed(1) : Math.round(agg).toLocaleString();
+            displayVal = col.isPercent ? `${formatted}%` : formatted;
+          }
+          const isFirst = idx === 0;
+          return `
+            <div class="${isFirst ? 'bg-brand-orange text-white' : 'bg-white text-brand-maroon border border-brand-border/60'} rounded-2xl p-4 shadow-sm flex flex-col justify-between min-h-[96px]">
+              <div class="text-[11px] font-bold uppercase tracking-wide ${isFirst ? 'text-white/90' : 'text-[#7D6E66]'} line-clamp-2">${escapeHtml(col.label)}</div>
+              <div class="text-[22px] sm:text-[24px] font-extrabold mt-2 leading-none">${escapeHtml(displayVal)}</div>
+            </div>`;
+        })
+        .join('');
+    }
 
     function renderTrendChart() {
-      const ctx = document.getElementById('kpiTrendChart').getContext('2d');
+      const canvas = document.getElementById('kpiTrendChart');
       const legendEl = document.getElementById('chartLegend');
-      const highlightNote = document.getElementById('chartHighlightNote');
-
+      const noteEl = document.getElementById('chartHighlightNote');
+      if (!canvas) return;
       if (trendChart) {
         trendChart.destroy();
         trendChart = null;
       }
 
-      if (!dashboardData.length || !dynamicKpiCols.length) {
-        highlightNote.classList.add('hidden');
-        legendEl.innerHTML = `<span class="text-[#7D6E66]">Connect a Google Sheet or upload CSV to plot real KPI trends.</span>`;
+      if (!dashboardData.length || !selectedMetrics.size) {
+        if (legendEl) legendEl.innerHTML = '';
+        if (noteEl) noteEl.classList.add('hidden');
         return;
       }
 
-      if (selectedDateFilter !== 'ALL') {
-        highlightNote.textContent = `· Highlighting ${selectedDateFilter}`;
-        highlightNote.classList.remove('hidden');
-      } else {
-        highlightNote.classList.add('hidden');
+      const start = Math.min(chartFromDateIdx, chartToDateIdx);
+      const end = Math.max(chartFromDateIdx, chartToDateIdx);
+      const sliced = dashboardData.slice(start, end + 1);
+      const labels = sliced.map((r) => r.date);
+
+      if (noteEl) {
+        if (selectedDateFilter !== 'ALL') {
+          noteEl.textContent = `· Highlighting ${selectedDateFilter}`;
+          noteEl.classList.remove('hidden');
+        } else {
+          noteEl.classList.add('hidden');
+        }
       }
 
-      // Always plot ALL dates from the sheet so lines stay connected
-      const start = Math.max(0, Math.min(chartFromDateIdx, dashboardData.length - 1));
-      const end = Math.max(start, Math.min(chartToDateIdx, dashboardData.length - 1));
-      const chartRows = dashboardData.slice(start, end + 1);
-      const labels = chartRows.map((r) => r.date);
-      const activeCols = dynamicKpiCols.filter((c) => selectedMetrics.has(c.key));
+      const datasets = dynamicKpiCols
+        .filter((col) => selectedMetrics.has(col.key))
+        .map((col) => ({
+          label: col.label,
+          data: sliced.map((r) => r.values[col.key]),
+          borderColor: col.color,
+          backgroundColor: col.color,
+          borderWidth: 2.5,
+          tension: 0.25,
+          spanGaps: true,
+          pointRadius: sliced.map((r) =>
+            selectedDateFilter !== 'ALL' && r.date === selectedDateFilter ? 8 : 3.5
+          ),
+          pointHoverRadius: 7,
+          pointBorderColor: '#FFFFFF',
+          pointBorderWidth: 1.5,
+        }));
 
-      const datasets = activeCols.map((m) => ({
-        label: m.label,
-        data: chartRows.map((r) => r.values[m.key]),
-        borderColor: m.color,
-        backgroundColor: m.color,
-        borderWidth: 2.5,
-        borderDash: m.isPercent ? [] : [5, 5],
-        tension: 0.35,
-        pointRadius: labels.map((d) => (selectedDateFilter !== 'ALL' && d === selectedDateFilter ? 8 : 4)),
-        pointBorderColor: '#FFFFFF',
-        pointBorderWidth: 1.5,
-        pointHoverRadius: 8,
-        fill: false,
-        spanGaps: true,
-        yAxisID: m.isPercent ? 'yPct' : 'yVal',
-      }));
-
-      const hasPct = activeCols.some((m) => m.isPercent);
-      const hasVal = activeCols.some((m) => !m.isPercent);
-
-      trendChart = new Chart(ctx, {
+      trendChart = new Chart(canvas.getContext('2d'), {
         type: 'line',
         data: { labels, datasets },
         options: {
@@ -1642,8 +1481,7 @@
             legend: { display: false },
             tooltip: {
               backgroundColor: '#410E0E',
-              titleFont: { family: 'Plus Jakarta Sans', weight: '700' },
-              bodyFont: { family: 'Plus Jakarta Sans' },
+              titleFont: { weight: 'bold' },
               padding: 10,
               cornerRadius: 10,
             },
@@ -1651,216 +1489,254 @@
           scales: {
             x: {
               grid: { display: false },
-              ticks: {
-                color: (c) =>
-                  selectedDateFilter !== 'ALL' && labels[c.index] === selectedDateFilter ? '#FF5A00' : '#7D6E66',
-                font: (c) => ({
-                  size: 11,
-                  weight: selectedDateFilter !== 'ALL' && labels[c.index] === selectedDateFilter ? '800' : '600',
-                }),
-              },
+              ticks: { color: '#410E0E', font: { size: 11, weight: '600' } },
             },
-            yPct: {
-              display: hasPct,
-              position: 'left',
-              min: 0,
-              max: 100,
-              grid: { color: '#F1E6D8' },
-              ticks: {
-                color: '#7D6E66',
-                font: { size: 11 },
-                callback: (v) => `${v}%`,
-              },
-            },
-            yVal: {
-              display: hasVal,
-              position: hasPct ? 'right' : 'left',
-              grid: { drawOnChartArea: !hasPct, color: '#F1E6D8' },
-              ticks: {
-                color: '#7D6E66',
-                font: { size: 11 },
-              },
+            y: {
+              grid: { color: '#EFE6DA' },
+              ticks: { color: '#410E0E', font: { size: 11, weight: '600' } },
             },
           },
         },
       });
 
-      legendEl.innerHTML = activeCols
-        .map(
-          (m) => `
-          <div class="inline-flex items-center gap-2">
-            <span class="w-3 h-3 rounded-full" style="background:${m.color}"></span>
-            <span>${escapeHtml(m.label)}</span>
-          </div>`
-        )
-        .join('');
+      if (legendEl) {
+        legendEl.innerHTML = datasets
+          .map(
+            (ds) => `
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full inline-block" style="background:${ds.borderColor}"></span>
+              <span>${escapeHtml(ds.label)}</span>
+            </span>`
+          )
+          .join('');
+      }
     }
 
-    // =========================================================================
-    // LOGGED ISSUES TABLE, FILTERS, STATUS TOGGLE, DELETE, EXPORT CSV
-    // =========================================================================
     function renderIssuesDashboard() {
+      const tbody = document.getElementById('issuesTableBody');
+      const pills = document.getElementById('issueSummaryPills');
+      if (!tbody || !pills) return;
+
       const allIssues = getIssues();
-      const dateFilteredIssues =
-        selectedDateFilter === 'ALL'
-          ? allIssues
-          : allIssues.filter((i) => formatDateShort(i.timestamp) === selectedDateFilter);
+      const searchVal = (document.getElementById('searchIssuesInput')?.value || '').trim().toLowerCase();
+      const typeFilter = document.getElementById('filterIssueType')?.value || 'ALL';
 
-      const filterVal = document.getElementById('filterIssueType').value;
-      const searchVal = (document.getElementById('searchIssuesInput').value || '').trim().toLowerCase();
-
-      const filtered = dateFilteredIssues.filter((i) => {
-        const matchesType = filterVal === 'ALL' || i.issueType === filterVal;
-        const matchesSearch =
-          !searchVal ||
-          String(i.orderId || '').toLowerCase().includes(searchVal) ||
-          String(i.riderName || '').toLowerCase().includes(searchVal);
-        return matchesType && matchesSearch;
+      const filtered = allIssues.filter((i) => {
+        if (selectedDateFilter !== 'ALL' && formatDateShort(i.timestamp) !== selectedDateFilter) return false;
+        if (typeFilter !== 'ALL' && i.issueType !== typeFilter) return false;
+        if (searchVal) {
+          const hay = `${i.orderId} ${i.riderName || ''} ${i.notes || ''}`.toLowerCase();
+          if (!hay.includes(searchVal)) return false;
+        }
+        return true;
       });
 
-      // Summary Pills
-      const pillsEl = document.getElementById('issueSummaryPills');
-      const totalOpen = dateFilteredIssues.filter((i) => i.status === 'Open').length;
-      const pillsHtml = [
-        `<div class="bg-brand-maroon text-white rounded-xl p-3.5">
-          <div class="text-[10.5px] font-bold text-white/70 uppercase">Total Issues</div>
-          <div class="text-[22px] font-extrabold mt-0.5">${dateFilteredIssues.length}</div>
-          <div class="text-[10.5px] text-brand-lime font-semibold">${totalOpen} open</div>
-        </div>`,
-        ...ISSUE_TYPES.map((type) => {
-          const cnt = dateFilteredIssues.filter((i) => i.issueType === type).length;
-          return `<div class="bg-brand-cream border border-brand-border/80 rounded-xl p-3.5">
-            <div class="text-[10.5px] font-bold text-[#7A6B63] truncate" title="${escapeHtml(type)}">${escapeHtml(type)}</div>
-            <div class="text-[22px] font-extrabold text-brand-maroon mt-0.5">${cnt}</div>
-          </div>`;
-        }),
-      ];
-      pillsEl.innerHTML = pillsHtml.join('');
+      const counts = { total: filtered.length };
+      ISSUE_TYPES.forEach((t) => {
+        counts[t] = filtered.filter((i) => i.issueType === t).length;
+      });
 
-      // Table Body
-      const tbody = document.getElementById('issuesTableBody');
+      pills.innerHTML = `
+        <div class="bg-brand-maroon text-white rounded-xl p-3">
+          <div class="text-[10.5px] font-bold uppercase text-white/70">Total Issues</div>
+          <div class="text-[20px] font-extrabold mt-0.5">${counts.total}</div>
+        </div>
+        ${ISSUE_TYPES.map(
+          (t) => `
+          <div class="bg-brand-cream border border-brand-border/70 rounded-xl p-3">
+            <div class="text-[10.5px] font-bold text-[#7D6E66] truncate">${escapeHtml(t)}</div>
+            <div class="text-[20px] font-extrabold text-brand-maroon mt-0.5">${counts[t]}</div>
+          </div>`
+        ).join('')}
+      `;
+
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-[#8B7D74] text-[13px]">No issues match the selected filter.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-[13px] text-[#8B7D74]">No matching issues found.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered
-        .map((item) => {
-          const dt = new Date(item.timestamp);
-          const formattedTime = isNaN(dt.getTime())
-            ? item.timestamp
-            : dt.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-
-          const photoCell = item.photo
-            ? `<button type="button" onclick="openPhotoModal('${item.photo}', '${escapeHtml(item.orderId)}')" class="cursor-pointer block">
-                 <img src="${item.photo}" alt="Basket photo" class="w-10 h-10 object-cover rounded-lg border border-brand-border hover:scale-105 transition-transform" />
-               </button>`
-            : `<span class="text-[#A99D94]">—</span>`;
-
+        .map((i) => {
+          const photoCell = i.photo
+            ? `<img src="${i.photo}" alt="Photo" onclick="openPhotoModal('${i.photo}','${escapeHtml(i.orderId)}')" class="w-10 h-10 object-cover rounded-lg border border-brand-border cursor-pointer hover:scale-105 transition-transform" />`
+            : `<span class="text-[#9A9086] text-[11px]">—</span>`;
+          const statusBtnClass =
+            i.status === 'Resolved'
+              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+              : 'bg-amber-100 text-amber-800 border-amber-300';
           return `
-          <tr class="hover:bg-brand-cream/60 transition-colors">
-            <td class="py-3 px-4 font-extrabold text-brand-maroon whitespace-nowrap">#${escapeHtml(item.orderId)}</td>
-            <td class="py-3 px-4 font-semibold text-brand-maroon whitespace-nowrap">${escapeHtml(item.riderName || '—')}</td>
-            <td class="py-3 px-4 font-semibold text-brand-orange whitespace-nowrap">${escapeHtml(item.issueType)}</td>
-            <td class="py-3 px-4 text-[#6B5A59] whitespace-nowrap">${formattedTime}</td>
-            <td class="py-3 px-4">${photoCell}</td>
-            <td class="py-3 px-4 text-[#6B5A59] max-w-[190px] truncate" title="${escapeHtml(item.notes || '')}">${escapeHtml(item.notes || '—')}</td>
-            <td class="py-3 px-4">
-              <button
-                type="button"
-                onclick="toggleIssueStatus('${item.id}')"
-                class="px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-colors ${
-                  item.status === 'Resolved'
-                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                    : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
-                }"
-              >
-                ${escapeHtml(item.status)}
-              </button>
-            </td>
-            <td class="py-3 px-4 text-right whitespace-nowrap">
-              <button
-                type="button"
-                onclick="deleteIssue('${item.id}')"
-                class="text-red-600 hover:text-red-800 font-bold text-[12px] px-2 py-1 rounded hover:bg-red-50 cursor-pointer"
-              >
-                Delete
-              </button>
-            </td>
-          </tr>`;
+            <tr class="hover:bg-brand-cream/40">
+              <td class="py-3 px-4 font-extrabold text-brand-maroon">#${escapeHtml(i.orderId)}</td>
+              <td class="py-3 px-4 font-semibold">${escapeHtml(i.riderName || '—')}</td>
+              <td class="py-3 px-4 font-bold text-brand-orange">${escapeHtml(i.issueType)}</td>
+              <td class="py-3 px-4 text-[12px] text-[#7D6E66]">${escapeHtml(new Date(i.timestamp).toLocaleString())}</td>
+              <td class="py-3 px-4">${photoCell}</td>
+              <td class="py-3 px-4 text-[12px] max-w-[180px] truncate">${escapeHtml(i.notes || '—')}</td>
+              <td class="py-3 px-4">
+                <button type="button" onclick="toggleIssueStatus('${escapeHtml(i.id)}')" class="px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer ${statusBtnClass}">${escapeHtml(i.status)}</button>
+              </td>
+              <td class="py-3 px-4 text-right">
+                <button type="button" onclick="deleteIssue('${escapeHtml(i.id)}')" class="text-red-600 hover:underline text-[12px] font-bold cursor-pointer">Delete</button>
+              </td>
+            </tr>`;
         })
         .join('');
     }
 
     window.toggleIssueStatus = function (id) {
       const issues = getIssues().map((i) =>
-        i.id === id ? { ...i, status: i.status === 'Open' ? 'Resolved' : 'Open' } : i
+        i.id === id ? { ...i, status: i.status === 'Resolved' ? 'Open' : 'Resolved' } : i
       );
       saveIssues(issues);
-      renderRecentIssues();
       renderIssuesDashboard();
     };
 
     window.deleteIssue = function (id) {
-      const issues = getIssues().filter((i) => i.id !== id);
-      saveIssues(issues);
+      saveIssues(getIssues().filter((i) => i.id !== id));
       updateIssueCounts();
-      renderRecentIssues();
       renderIssuesDashboard();
-      showToast('info', 'Issue removed.');
     };
 
-    document.getElementById('filterIssueType').addEventListener('change', renderIssuesDashboard);
-    document.getElementById('searchIssuesInput').addEventListener('input', renderIssuesDashboard);
+    // =========================================================================
+    // EVENT LISTENERS FOR DASHBOARD CONTROLS & MODALS
+    // =========================================================================
+    document.getElementById('dashboardDateFilter').addEventListener('change', (e) => {
+      selectedDateFilter = e.target.value;
+      renderKPIs();
+      renderTrendChart();
+      renderIssuesDashboard();
+    });
 
+    document.getElementById('chartFromDate').addEventListener('change', (e) => {
+      chartFromDateIdx = Number(e.target.value) || 0;
+      renderTrendChart();
+    });
+    document.getElementById('chartToDate').addEventListener('change', (e) => {
+      chartToDateIdx = Number(e.target.value) || 0;
+      renderTrendChart();
+    });
+    document.getElementById('resetChartRangeBtn').addEventListener('click', () => {
+      if (!dashboardData.length) return;
+      chartFromDateIdx = 0;
+      chartToDateIdx = dashboardData.length - 1;
+      document.getElementById('chartFromDate').value = '0';
+      document.getElementById('chartToDate').value = String(chartToDateIdx);
+      renderTrendChart();
+    });
+
+    document.getElementById('kpiSelectBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('kpiSelectMenu').classList.toggle('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('kpiSelectMenu');
+      const btn = document.getElementById('kpiSelectBtn');
+      if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('searchIssuesInput').addEventListener('input', renderIssuesDashboard);
+    document.getElementById('filterIssueType').addEventListener('change', renderIssuesDashboard);
+    document.getElementById('refreshSheetBtn').addEventListener('click', () => {
+      fetchSheetWithTwoTiers(getSavedSheetInput());
+    });
+
+    // Export Issues CSV
     document.getElementById('exportIssuesBtn').addEventListener('click', () => {
       const issues = getIssues();
-      if (!issues.length) {
-        showToast('error', 'No issues to export.');
-        return;
-      }
-      const headers = ['ID', 'Order ID', 'Rider / Captain Name', 'Issue Type', 'Has Photo', 'Notes', 'Status', 'Timestamp'];
+      if (!issues.length) return showToast('info', 'No issues to export.');
+      const header = ['ID', 'Order ID', 'Rider Name', 'Issue Type', 'Notes', 'Status', 'Has Photo', 'Timestamp'];
       const rows = issues.map((i) => [
         i.id,
         i.orderId,
-        `"${(i.riderName || '').replace(/"/g, '""')}"`,
-        `"${(i.issueType || '').replace(/"/g, '""')}"`,
-        i.photo ? 'Yes' : 'No',
-        `"${(i.notes || '').replace(/"/g, '""')}"`,
+        i.riderName || '',
+        i.issueType,
+        (i.notes || '').replace(/\n/g, ' '),
         i.status,
+        i.photo ? 'Yes' : 'No',
         i.timestamp,
       ]);
-      const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      const csv = [header, ...rows]
+        .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `tmart_sheraton_issues_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = 'tmart_sheraton_issues.csv';
       a.click();
       URL.revokeObjectURL(url);
     });
 
-    // =========================================================================
-    // INITIALIZATION
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      renderRiderDatalist();
-      updateIssueCounts();
-      renderRecentIssues();
-      renderIssuesDashboard();
-      populateChartRangeDropdowns();
-      renderKPISelectMenu();
-      renderKPIs();
-      renderTrendChart();
+    // API Modal Controls
+    document.getElementById('openSheetModalBtn').addEventListener('click', () => {
+      document.getElementById('sheetUrlInput').value = getSavedSheetInput();
+      document.getElementById('sheetModal').classList.remove('hidden');
+    });
+    ['closeSheetModalBtn', 'cancelSheetModalBtn'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => {
+        document.getElementById('sheetModal').classList.add('hidden');
+      });
+    });
+    document.getElementById('saveSheetUrlBtn').addEventListener('click', () => {
+      const val = document.getElementById('sheetUrlInput').value.trim();
+      if (!val) return showToast('error', 'Please enter a valid Apps Script /exec URL.');
+      localStorage.setItem(SHEET_URL_KEY, val);
+      document.getElementById('sheetModal').classList.add('hidden');
+      fetchSheetWithTwoTiers(val);
+    });
+    document.getElementById('clearSheetUrlBtn').addEventListener('click', () => {
+      localStorage.removeItem(SHEET_URL_KEY);
+      document.getElementById('sheetUrlInput').value = DEFAULT_GAS_API_URL;
+      document.getElementById('sheetModal').classList.add('hidden');
+      fetchSheetWithTwoTiers(DEFAULT_GAS_API_URL);
+      showToast('info', 'Reset to default Apps Script API URL.');
+    });
 
-      // Auto-fetch saved sheet on load if configured
-      const savedUrl = getSavedSheetInput();
-      if (savedUrl) {
-        fetchSheetWithTwoTiers(savedUrl);
+    // CSV Modal Controls
+    document.getElementById('openCsvModalBtn').addEventListener('click', () => {
+      document.getElementById('csvModal').classList.remove('hidden');
+    });
+    ['closeCsvModalBtn', 'cancelCsvModalBtn'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => {
+        document.getElementById('csvModal').classList.add('hidden');
+      });
+    });
+    document.getElementById('manualCsvInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const matrix = parseCSV(String(ev.target.result || ''));
+        if (applyMatrixData(matrix, 'Manual CSV Upload')) {
+          document.getElementById('csvModal').classList.add('hidden');
+          showToast('success', 'CSV loaded successfully.');
+        } else {
+          showToast('error', 'Could not detect valid KPI rows in CSV.');
+        }
+      };
+      reader.readAsText(file);
+    });
+    document.getElementById('applyPasteCsvBtn').addEventListener('click', () => {
+      const txt = document.getElementById('pasteCsvTextarea').value.trim();
+      if (!txt) return showToast('error', 'Please paste CSV content first.');
+      const matrix = parseCSV(txt);
+      if (applyMatrixData(matrix, 'Pasted CSV')) {
+        document.getElementById('csvModal').classList.add('hidden');
+        showToast('success', 'CSV loaded successfully.');
       } else {
-        setSheetStatus('idle', 'Not Connected');
+        showToast('error', 'Could not detect valid KPI rows in pasted text.');
       }
     });
+
+    // =========================================================================
+    // INITIALIZATION (AUTO-FETCH LIVE KPIS ON PAGE LOAD)
+    // =========================================================================
+    renderRiderDatalist();
+    updateIssueCounts();
+    renderRecentIssues();
+    fetchSheetWithTwoTiers(getSavedSheetInput());
   </script>
 </body>
 </html>
