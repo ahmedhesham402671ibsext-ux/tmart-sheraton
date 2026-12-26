@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tmart Sheraton Issue &amp; Live KPI Dashboard | talabat</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Font: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              cream: '#F8F1E7',
+              maroon: '#410E0E',
+              maroonDark: '#310909',
+              orange: '#FF5A00',
+              orangeHover: '#E04E00',
+              lime: '#B2FF00',
+              beige: '#F1E6D8',
+              border: '#E2D8CC',
+            },
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom select dropdown chevron */
+    select.custom-select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23410E0E' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      background-size: 16px;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-slide {
+      animation: fadeSlide 0.25s ease-out forwards;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F8F1E7;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D5C8B8;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-brand-cream min-h-screen font-sans antialiased text-brand-maroon">
+
+  <!-- =========================================================
+       TOP HEADER
+       ========================================================= -->
+  <header class="sticky top-0 z-40 bg-brand-maroonDark border-b-[3px] border-brand-orange shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Talabat tilted orange badge + title -->
+      <div class="flex items-center gap-3">
+        <div class="inline-block bg-brand-orange text-white font-extrabold text-[17px] tracking-tight px-3.5 py-1 rounded-[10px] -rotate-[4deg] shadow select-none">
+          talabat
+        </div>
+        <div>
+          <h1 class="text-white text-[16px] sm:text-[18px] font-extrabold leading-tight">
+            Tmart Sheraton
+          </h1>
+          <p class="text-white/70 text-[11px] font-medium hidden sm:block">
+            Issue Logger &amp; Live KPI Dashboard
+          </p>
+        </div>
+      </div>
+
+      <!-- Segmented tab switcher -->
+      <div class="bg-white/10 p-1 rounded-full flex items-center gap-1" role="tablist" aria-label="Main Navigation">
+        <button
+          id="navFormBtn"
+          type="button"
+          class="px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 bg-brand-orange text-white shadow-sm cursor-pointer"
+        >
+          Issue Form
+        </button>
+        <button
+          id="navDashboardBtn"
+          type="button"
+          class="px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 text-white/80 hover:text-white cursor-pointer flex items-center gap-2"
+        >
+          <span>KPI Dashboard</span>
+          <span id="navIssueCountPill" class="bg-brand-lime text-brand-maroon text-[11px] font-extrabold px-2 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Global Toast Notification -->
+  <div id="globalToast" class="fixed top-20 right-4 z-50 hidden max-w-sm rounded-xl shadow-lg border px-4 py-3 text-[13px] font-medium animate-fade-slide"></div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- =========================================================
+         SECTION 1: TMART SHERATON ISSUE FORM (ALL ENGLISH)
+         ========================================================= -->
+    <section id="sectionForm" class="flex justify-center animate-fade-slide">
+      <div class="w-full max-w-[470px] bg-white rounded-2xl overflow-hidden shadow-[0_14px_40px_rgba(65,14,14,0.09)] border border-brand-border/60">
+        <!-- Maroon Card Header -->
+        <div class="bg-brand-maroon px-7 pt-7 pb-6 border-b-[4px] border-brand-orange">
+          <div class="inline-block bg-brand-orange text-white font-extrabold text-[19px] tracking-tight px-5 py-1.5 rounded-[12px] -rotate-[4deg] shadow-md mb-5 select-none">
+            talabat
+          </div>
+          <h2 class="text-white text-[22px] sm:text-[24px] font-extrabold leading-tight tracking-tight">
+            Tmart Sheraton Issue
+          </h2>
+          <p class="text-white/80 text-[13px] font-medium mt-1.5">
+            Live: Sheraton Hub · Issue Logging Portal
+          </p>
+        </div>
+
+        <!-- Card Body -->
+        <div class="p-6 sm:p-7">
+          <!-- Inner Tabs -->
+          <div class="bg-brand-beige/70 p-1 rounded-[12px] flex items-center gap-1 mb-6">
+            <button
+              id="formTabLog"
+              type="button"
+              class="flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer"
+            >
+              Log Issue
+            </button>
+            <button
+              id="formTabRecent"
+              type="button"
+              class="flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer"
+            >
+              Recent (<span id="recentCountLabel">0</span>)
+            </button>
+          </div>
+
+          <!-- Inner Panel: Log Issue Form -->
+          <div id="formPanelLog">
+            <form id="issueForm" novalidate class="space-y-4">
+              <!-- Order ID -->
+              <div>
+                <label for="orderId" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
+                  Order ID <span class="text-brand-orange">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="orderId"
+                  name="orderId"
+                  placeholder="Enter Order ID (e.g. 123456789)"
+                  class="w-full h-[46px] bg-white border border-brand-border rounded-[12px] px-4 text-[14px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors"
+                />
+              </div>
+
+              <!-- Rider / Captain Name -->
+              <div>
+                <label for="riderName" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
+                  Rider / Captain Name <span class="text-brand-orange">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="riderName"
+                  name="riderName"
+                  list="riderNamesList"
+                  placeholder="Type or select rider name (English)"
+                  autocomplete="off"
+                  class="w-full h-[46px] bg-white border border-brand-border rounded-[12px] px-4 text-[14px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors"
+                />
+                <datalist id="riderNamesList"></datalist>
+                <p class="text-[11px] text-[#8B7D74] mt-1">
+                  Previously entered names are saved automatically for quick selection.
+                </p>
+              </div>
+
+              <!-- Issue Type Dropdown -->
+              <div>
+                <label for="issueType" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
+                  Issue Type <span class="text-brand-orange">*</span>
+                </label>
+                <select
+                  id="issueType"
+                  name="issueType"
+                  class="custom-select w-full h-[46px] bg-white border border-brand-border rounded-[12px] pl-4 pr-10 text-[14px] font-medium text-brand-maroon focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors cursor-pointer"
+                >
+                  <option value="" disabled selected>Select issue type...</option>
+                  <option value="Missing Item & Delayed">Missing Item &amp; Delayed</option>
+                  <option value="Missing Item & Cancelled">Missing Item &amp; Cancelled</option>
+                  <option value="Basket Not Packed">Basket Not Packed</option>
+                  <option value="Drink Not Reported to Barista">Drink Not Reported to Barista</option>
+                </select>
+              </div>
+
+              <!-- Mandatory Photo Upload (Auto-shown for Basket Not Packed) -->
+              <div id="photoUploadContainer" class="hidden animate-fade-slide">
+                <label for="issuePhotoInput" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
+                  Basket Photo <span class="text-brand-orange">*</span>
+                  <span class="text-[11px] font-semibold text-red-600 ml-1">(Required for Basket Not Packed)</span>
+                </label>
+
+                <label
+                  id="photoDropzone"
+                  for="issuePhotoInput"
+                  class="flex flex-col items-center justify-center w-full border-2 border-dashed border-brand-orange/60 bg-brand-cream/70 hover:bg-brand-beige/60 rounded-[12px] p-4 text-center cursor-pointer transition-colors"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF5A00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-1.5">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                  </svg>
+                  <span class="text-[12.5px] font-bold text-brand-maroon">Click to upload or capture photo</span>
+                  <span class="text-[11px] text-[#8B7D74] mt-0.5">Auto-compressed for fast storage</span>
+                </label>
+                <input
+                  id="issuePhotoInput"
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  class="hidden"
+                />
+
+                <!-- Thumbnail Preview -->
+                <div id="photoPreviewWrapper" class="hidden mt-2 relative inline-block w-full">
+                  <img
+                    id="photoPreviewImg"
+                    src=""
+                    alt="Basket Not Packed preview"
+                    class="w-full max-h-48 object-cover rounded-[12px] border border-brand-border shadow-sm"
+                  />
+                  <button
+                    id="removePhotoBtn"
+                    type="button"
+                    class="absolute top-2 right-2 bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+
+              <!-- Optional Notes -->
+              <div>
+                <label for="issueNotes" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
+                  Notes <span class="text-[#8B7D74] font-normal">(Optional)</span>
+                </label>
+                <textarea
+                  id="issueNotes"
+                  name="issueNotes"
+                  rows="2"
+                  placeholder="Add any extra details or item names..."
+                  class="w-full bg-white border border-brand-border rounded-[12px] px-4 py-2.5 text-[13.5px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors resize-none"
+                ></textarea>
+              </div>
+
+              <!-- Submit Button -->
+              <button
+                type="submit"
+                class="w-full bg-brand-orange hover:bg-brand-orangeHover active:scale-[0.99] text-white font-bold text-[15px] py-[13px] rounded-[12px] shadow-[0_4px_14px_rgba(255,90,0,0.3)] transition-all duration-150 cursor-pointer mt-2"
+              >
+                Submit Issue
+              </button>
+            </form>
+          </div>
+
+          <!-- Inner Panel: Recent Issues List -->
+          <div id="formPanelRecent" class="hidden space-y-3">
+            <div id="recentIssuesList" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1"></div>
+            <button
+              id="jumpToDashboardBtn"
+              type="button"
+              class="w-full bg-brand-maroon hover:bg-brand-maroonDark text-brand-lime font-bold text-[13.5px] py-2.5 rounded-[12px] transition-colors cursor-pointer"
+            >
+              Open KPI Dashboard →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 1.5: DASHBOARD PIN GATE (PIN: 5555)
+         ========================================================= -->
+    <section id="sectionPinGate" class="hidden flex justify-center animate-fade-slide">
+      <div class="w-full max-w-[420px] bg-white rounded-2xl overflow-hidden shadow-[0_14px_40px_rgba(65,14,14,0.09)] border border-brand-border/60">
+        <div class="bg-brand-maroon px-7 pt-7 pb-6 border-b-[4px] border-brand-orange">
+          <div class="inline-block bg-brand-orange text-white font-extrabold text-[19px] tracking-tight px-5 py-1.5 rounded-[12px] -rotate-[4deg] shadow-md mb-5 select-none">
+            talabat
+          </div>
+          <h2 class="text-white text-[22px] font-extrabold leading-tight tracking-tight">
+            Dashboard Access
+          </h2>
+          <p class="text-white/80 text-[13px] font-medium mt-1.5">
+            Protected · Enter PIN to view Sheraton KPIs
+          </p>
+        </div>
+        <div class="p-6 sm:p-7">
+          <form id="pinForm" novalidate class="space-y-4">
+            <div>
+              <label for="dashboardPinInput" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
+                Dashboard Access PIN <span class="text-brand-orange">*</span>
+              </label>
+              <input
+                type="password"
+                id="dashboardPinInput"
+                inputmode="numeric"
+                maxlength="10"
+                placeholder="Enter 4-digit PIN"
+                autocomplete="off"
+                class="w-full h-[48px] bg-white border border-brand-border rounded-[12px] px-4 text-center text-[18px] tracking-[0.35em] font-extrabold text-brand-maroon placeholder:text-[#9A9086] placeholder:tracking-normal placeholder:text-[14px] placeholder:font-medium focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors"
+              />
+              <p id="pinErrorMsg" class="hidden text-[12px] font-bold text-red-600 mt-2 text-center">
+                Incorrect PIN. Please try again.
+              </p>
+            </div>
+            <button
+              type="submit"
+              class="w-full bg-brand-orange hover:bg-brand-orangeHover active:scale-[0.99] text-white font-bold text-[15px] py-[13px] rounded-[12px] shadow-[0_4px_14px_rgba(255,90,0,0.3)] transition-all duration-150 cursor-pointer"
+            >
+              Unlock Dashboard
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 2: SHERATON LIVE KPI & ISSUES DASHBOARD
+         ========================================================= -->
+    <section id="sectionDashboard" class="hidden space-y-6 animate-fade-slide">
+
+      <!-- Dashboard Top Bar: Daily Pill ONLY + All Dates Dropdown + Toolbar -->
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <!-- Daily Pill + Date Filter -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="px-5 py-2.5 rounded-2xl text-left bg-brand-maroon text-white shadow-sm select-none">
+            <div class="text-[13.5px] font-bold leading-tight">Daily</div>
+            <div class="text-[10.5px] text-white/70">Live Sheet Data</div>
+          </div>
+
+          <div class="relative flex items-center">
+            <select
+              id="dashboardDateFilter"
+              aria-label="Filter by Date"
+              class="custom-select h-[48px] min-w-[175px] bg-white border border-brand-maroon/30 rounded-2xl pl-4 pr-10 text-[13px] font-bold text-brand-maroon shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange cursor-pointer"
+            >
+              <option value="ALL">All Dates</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Toolbar: Status Pill + Sheet URL/ID + Refresh + CSV + Lock -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="sheetStatusBadge" class="inline-flex items-center gap-2 bg-white border border-brand-border rounded-full px-3.5 py-2 text-[12px] font-semibold text-brand-maroon shadow-sm">
+            <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-[#9A9086]"></span>
+            <span id="statusText">No Sheet Connected</span>
+          </div>
+
+          <button
+            id="openSheetModalBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 bg-white hover:bg-brand-beige/60 border border-brand-maroon/30 text-brand-maroon text-[12.5px] font-bold px-3.5 py-2 rounded-xl shadow-sm transition-colors cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            Connect API URL
+          </button>
+
+          <button
+            id="refreshSheetBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 bg-brand-orange hover:bg-brand-orangeHover text-white text-[12.5px] font-bold px-4 py-2 rounded-xl shadow-sm transition-colors cursor-pointer"
+          >
+            <svg id="refreshIcon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+              <path d="M16 16h5v5"></path>
+            </svg>
+            Refresh Data
+          </button>
+
+          <button
+            id="openCsvModalBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 bg-white hover:bg-brand-beige/60 border border-brand-border text-brand-maroon text-[12.5px] font-bold px-3.5 py-2 rounded-xl shadow-sm transition-colors cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            Paste / Upload CSV
+          </button>
+
+          <button
+            id="lockDashboardBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 bg-brand-maroon hover:bg-brand-maroonDark text-white text-[12.5px] font-bold px-3.5 py-2 rounded-xl shadow-sm transition-colors cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            Lock Dashboard
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic KPI Cards Grid (Zero Fake KPIs) -->
+      <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <!-- Populated strictly from real sheet columns -->
+      </div>
+
+      <!-- Daily KPI Trend Chart Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-brand-border/60 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-[17px] font-extrabold text-brand-maroon">Daily KPI trend</h2>
+            <p class="text-[12px] text-[#7D6E66] mt-0.5">
+              pick the KPIs to compare · based strictly on live sheet columns
+              <span id="chartHighlightNote" class="hidden ml-2 text-brand-orange font-bold"></span>
+            </p>
+          </div>
+
+          <!-- Multi-Select KPI Dropdown -->
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Chart Date Range: From -> To -->
+            <div class="flex flex-wrap items-center gap-1.5 bg-brand-cream/70 border border-brand-border rounded-xl px-2.5 py-1.5">
+              <span class="text-[11px] font-bold text-[#7D6E66] uppercase">From</span>
+              <select
+                id="chartFromDate"
+                aria-label="Chart start date"
+                class="custom-select h-[30px] bg-white border border-brand-border rounded-lg pl-2.5 pr-7 text-[12px] font-bold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+              ></select>
+              <span class="text-[11px] font-bold text-[#7D6E66] uppercase ml-1">To</span>
+              <select
+                id="chartToDate"
+                aria-label="Chart end date"
+                class="custom-select h-[30px] bg-white border border-brand-border rounded-lg pl-2.5 pr-7 text-[12px] font-bold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+              ></select>
+              <button
+                id="resetChartRangeBtn"
+                type="button"
+                title="Reset to all dates"
+                class="h-[30px] px-2.5 rounded-lg bg-white hover:bg-brand-beige border border-brand-border text-[11px] font-bold text-brand-maroon transition-colors cursor-pointer"
+              >
+                All
+              </button>
+            </div>
+
+            <div class="relative inline-block">
+              <button
+                id="kpiSelectBtn"
+                type="button"
+                class="flex items-center justify-between gap-3 min-w-[165px] bg-white border border-brand-maroon rounded-xl px-3.5 py-2 text-[12.5px] font-bold text-brand-maroon hover:bg-brand-beige/40 transition-colors cursor-pointer"
+              >
+                <span id="kpiSelectLabel">0 KPIs selected</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div
+                id="kpiSelectMenu"
+                class="hidden absolute right-0 mt-2 w-72 max-h-80 overflow-y-auto bg-white border border-brand-border rounded-xl shadow-xl z-30 p-2 space-y-1"
+              >
+                <!-- Populated dynamically from sheet headers -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart Canvas -->
+        <div class="relative w-full h-[290px] sm:h-[340px]">
+          <canvas id="kpiTrendChart"></canvas>
+        </div>
+
+        <!-- Legend pills -->
+        <div id="chartLegend" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mt-4 text-[12px] font-semibold text-brand-maroon"></div>
+      </div>
+
+      <!-- Logged Issues Summary & Live Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-brand-border/60 p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-[17px] font-extrabold text-brand-maroon">Logged Issues — Sheraton Hub</h2>
+            <p class="text-[12px] text-[#7D6E66] mt-0.5">
+              Directly synced with the Tmart Sheraton Issue Form
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <input
+              id="searchIssuesInput"
+              type="text"
+              placeholder="Search Order ID or Rider..."
+              class="h-[38px] w-48 sm:w-56 bg-white border border-brand-border rounded-xl px-3.5 text-[12.5px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:border-brand-orange"
+            />
+            <select
+              id="filterIssueType"
+              class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+            >
+              <option value="ALL">All Issue Types</option>
+              <option value="Missing Item & Delayed">Missing Item &amp; Delayed</option>
+              <option value="Missing Item & Cancelled">Missing Item &amp; Cancelled</option>
+              <option value="Basket Not Packed">Basket Not Packed</option>
+              <option value="Drink Not Reported to Barista">Drink Not Reported to Barista</option>
+            </select>
+            <button
+              id="exportIssuesBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 h-[38px] px-4 rounded-xl bg-brand-maroon hover:bg-brand-maroonDark text-white text-[12.5px] font-bold transition-colors cursor-pointer"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Summary KPI Pills -->
+        <div id="issueSummaryPills" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+
+        <!-- Issues Table -->
+        <div class="overflow-x-auto border border-brand-border/70 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-brand-beige/60 text-brand-maroon text-[11.5px] font-extrabold uppercase tracking-wider">
+                <th class="py-3 px-4">Order ID</th>
+                <th class="py-3 px-4">Rider / Captain</th>
+                <th class="py-3 px-4">Issue Type</th>
+                <th class="py-3 px-4">Timestamp</th>
+                <th class="py-3 px-4">Photo</th>
+                <th class="py-3 px-4">Notes</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="issuesTableBody" class="divide-y divide-brand-border/50 text-[13px]"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- =========================================================
+       MODALS: SHEET URL/ID, CSV PASTE/UPLOAD, PHOTO LIGHTBOX
+       ========================================================= -->
+
+  <!-- Apps Script API Settings Modal -->
+  <div id="sheetModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-lg w-full bg-white rounded-2xl overflow-hidden shadow-2xl animate-fade-slide">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-brand-maroon text-white border-b-[3px] border-brand-orange">
+        <span class="text-[14.5px] font-extrabold">Connect Apps Script API</span>
+        <button id="closeSheetModalBtn" type="button" class="text-white/80 hover:text-white font-bold text-[20px] leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-[12.5px] text-[#6E5E56] leading-relaxed">
+          Paste your deployed Google Apps Script <strong>Web App URL</strong> (ending in <code>/exec</code>). It will be saved in your browser so the dashboard fetches live data automatically on every load using direct JSON fetch with a CORS-free JSONP fallback.
+        </p>
+        <div>
+          <label for="sheetUrlInput" class="block text-[12px] font-bold text-brand-maroon mb-1.5">
+            Apps Script Web App URL
+          </label>
+          <input
+            type="url"
+            id="sheetUrlInput"
+            placeholder="Paste your Web App /exec URL here"
+            class="w-full h-[44px] bg-brand-cream/40 border border-brand-border rounded-xl px-3.5 text-[13px] font-medium text-brand-maroon focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange"
+          />
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="clearSheetUrlBtn" type="button" class="px-3.5 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-[12px] font-bold cursor-pointer">
+            Clear Saved URL
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="cancelSheetModalBtn" type="button" class="px-4 py-2 rounded-xl border border-brand-border text-[12.5px] font-bold text-brand-maroon hover:bg-brand-beige/50 cursor-pointer">
+              Cancel
+            </button>
+            <button id="saveSheetUrlBtn" type="button" class="px-5 py-2 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white text-[12.5px] font-bold shadow-sm cursor-pointer">
+              Save &amp; Connect
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paste / Upload CSV Modal -->
+  <div id="csvModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-lg w-full bg-white rounded-2xl overflow-hidden shadow-2xl animate-fade-slide">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-brand-maroon text-white border-b-[3px] border-brand-orange">
+        <span class="text-[14.5px] font-extrabold">Paste or Upload CSV Data</span>
+        <button id="closeCsvModalBtn" type="button" class="text-white/80 hover:text-white font-bold text-[20px] leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <label class="flex items-center justify-center gap-2 w-full py-3 rounded-xl border-2 border-dashed border-brand-orange/60 bg-brand-cream/60 hover:bg-brand-beige/60 text-brand-maroon font-bold text-[13px] cursor-pointer transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF5A00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Choose .csv file from computer
+          <input id="manualCsvInput" type="file" accept=".csv" class="hidden" />
+        </label>
+
+        <div class="text-center text-[11px] font-bold text-[#8B7D74] uppercase tracking-wider">— OR PASTE CSV TEXT —</div>
+
+        <textarea
+          id="pasteCsvTextarea"
+          rows="6"
+          placeholder="Paste CSV rows (including header row) exported from Google Sheets..."
+          class="w-full bg-brand-cream/40 border border-brand-border rounded-xl p-3 text-[12px] font-mono text-brand-maroon focus:outline-none focus:border-brand-orange resize-none"
+        ></textarea>
+
+        <div class="flex items-center justify-end gap-2">
+          <button id="cancelCsvModalBtn" type="button" class="px-4 py-2 rounded-xl border border-brand-border text-[12.5px] font-bold text-brand-maroon hover:bg-brand-beige/50 cursor-pointer">
+            Cancel
+          </button>
+          <button id="applyPasteCsvBtn" type="button" class="px-5 py-2 rounded-xl bg-brand-orange hover:bg-brand-orangeHover text-white text-[12.5px] font-bold shadow-sm cursor-pointer">
+            Load Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="photoModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-2xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl animate-fade-slide">
+      <div class="flex items-center justify-between px-4 py-3 bg-brand-maroon text-white">
+        <span id="photoModalTitle" class="text-[13.5px] font-bold">Basket Photo</span>
+        <button id="closePhotoModalBtn" type="button" class="text-white/80 hover:text-white font-bold text-[18px] leading-none cursor-pointer">&times;</button>
+      </div>
+      <div class="p-3 bg-brand-cream flex justify-center">
+        <img id="photoModalImg" src="" alt="Enlarged basket photo" class="max-h-[75vh] w-auto rounded-xl object-contain" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & LOCAL STORAGE KEYS (ZERO FAKE KPIS OR HARDCODED URLS)
+    // =========================================================================
+    const ISSUES_STORAGE_KEY = 'tmart_sheraton_issues_v4';
+    const RIDERS_STORAGE_KEY = 'tmart_sheraton_riders_v2';
+    const SHEET_URL_KEY = 'tmart_sheraton_gas_api_url_v1';
+    const DASHBOARD_PIN = '5555';
+
+    const ISSUE_TYPES = [
+      'Missing Item & Delayed',
+      'Missing Item & Cancelled',
+      'Basket Not Packed',
+      'Drink Not Reported to Barista',
+    ];
+
+    const TREND_COLORS = [
+      '#FF5A00', '#410E0E', '#8B00FF', '#EA580C',
+      '#0284C7', '#16A34A', '#9333EA', '#D97706',
+      '#DC2626', '#0D9488', '#4F46E5', '#65A30D',
+    ];
+
+    // Live application state (starts completely empty)
+    let isDashboardUnlocked = sessionStorage.getItem('tmart_sheraton_unlocked') === 'true';
+    let selectedDateFilter = 'ALL';
+    let chartFromDateIdx = 0;
+    let chartToDateIdx = 0;
+    let dynamicKpiCols = []; // [{ key, label, isPercent, isSum, hasDecimals, color }]
+    let dashboardData = [];  // [{ date, values: { [colKey]: number|null } }]
+    let selectedMetrics = new Set();
+    let trendChart = null;
+    let currentUploadedPhotoBase64 = '';
+
+    // =========================================================================
+    // APPS SCRIPT API MODAL & 2-TIER AUTOMATIC FETCHING (JSON + JSONP)
+    // =========================================================================
+    function getSavedSheetInput() {
+      return (localStorage.getItem(SHEET_URL_KEY) || '').trim();
+    }
+
+    // Convert Apps Script JSON payload { headers: [...], rows: [{ col: val }] } into matrix
+    function normalizeApiPayload(payload) {
+      if (!payload || typeof payload !== 'object') return null;
+      if (payload.error) throw new Error(String(payload.error));
+
+      const headers = Array.isArray(payload.headers) ? payload.headers : [];
+      const rows = Array.isArray(payload.rows) ? payload.rows : [];
+
+      if (rows.length > 0 && !headers.length && typeof rows[0] === 'object' && !Array.isArray(rows[0])) {
+        const inferredHeaders = Object.keys(rows[0]);
+        return [
+          inferredHeaders,
+          ...rows.map((row) => inferredHeaders.map((h) => (row[h] !== undefined && row[h] !== null ? row[h] : ''))),
+        ];
+      }
+
+      if (headers.length > 0 && rows.length > 0) {
+        const matrixRows = rows.map((row) =>
+          Array.isArray(row)
+            ? row
+            : headers.map((h) => (row[h] !== undefined && row[h] !== null ? row[h] : ''))
+        );
+        return [headers, ...matrixRows];
+      }
+
+      return null;
+    }
+
+    // Robust CSV parser
+    function parseCSV(text) {
+      const rows = [];
+      let currentRow = [];
+      let currentVal = '';
+      let insideQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (ch === '"') {
+          if (insideQuotes && next === '"') {
+            currentVal += '"';
+            i++;
+          } else {
+            insideQuotes = !insideQuotes;
+          }
+        } else if (ch === ',' && !insideQuotes) {
+          currentRow.push(currentVal.trim());
+          currentVal = '';
+        } else if ((ch === '\n' || ch === '\r') && !insideQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          currentRow.push(currentVal.trim());
+          if (currentRow.some((c) => c !== '')) rows.push(currentRow);
+          currentRow = [];
+          currentVal = '';
+        } else {
+          currentVal += ch;
+        }
+      }
+      if (currentVal !== '' || currentRow.length > 0) {
+        currentRow.push(currentVal.trim());
+        if (currentRow.some((c) => c !== '')) rows.push(currentRow);
+      }
+      return rows;
+    }
+
+    // =========================================================================
+    // HELPER & STORAGE FUNCTIONS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(type, message) {
+      const toast = document.getElementById('globalToast');
+      if (!toast) return;
+      const styles = {
+        success: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+        error: 'bg-red-50 border-red-300 text-red-900',
+        info: 'bg-white border-brand-border text-brand-maroon',
+      };
+      toast.className = `fixed top-20 right-4 z-50 max-w-sm rounded-xl shadow-lg border px-4 py-3 text-[13px] font-bold animate-fade-slide ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    function getIssues() {
+      try {
+        return JSON.parse(localStorage.getItem(ISSUES_STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveIssues(issues) {
+      localStorage.setItem(ISSUES_STORAGE_KEY, JSON.stringify(issues));
+    }
+
+    function getSavedRiders() {
+      try {
+        return JSON.parse(localStorage.getItem(RIDERS_STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRiderName(name) {
+      const clean = (name || '').trim();
+      if (!clean) return;
+      const riders = getSavedRiders();
+      if (!riders.some((r) => r.toLowerCase() === clean.toLowerCase())) {
+        riders.unshift(clean);
+        localStorage.setItem(RIDERS_STORAGE_KEY, JSON.stringify(riders.slice(0, 100)));
+        renderRiderDatalist();
+      }
+    }
+
+    function renderRiderDatalist() {
+      const dl = document.getElementById('riderNamesList');
+      if (!dl) return;
+      dl.innerHTML = getSavedRiders()
+        .map((r) => `<option value="${escapeHtml(r)}"></option>`)
+        .join('');
+    }
+
+    function formatDateShort(isoStr) {
+      const dt = new Date(isoStr);
+      if (isNaN(dt.getTime())) return '';
+      return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+    }
+
+    function setSheetStatus(state, text) {
+      const dot = document.getElementById('statusDot');
+      const label = document.getElementById('statusText');
+      if (!dot || !label) return;
+      const colors = {
+        live: 'bg-emerald-500',
+        loading: 'bg-amber-400 animate-pulse',
+        error: 'bg-red-500',
+        idle: 'bg-[#9A9086]',
+      };
+      dot.className = `w-2.5 h-2.5 rounded-full ${colors[state] || colors.idle}`;
+      label.textContent = text;
+    }
+
+    function cleanNum(val) {
+      if (val === undefined || val === null || val === '') return null;
+      const cleaned = String(val).replace(/[,%\s]/g, '').replace(/min(s)?$/i, '');
+      if (cleaned === '' || cleaned === '-' || cleaned === '—') return null;
+      const n = parseFloat(cleaned);
+      return isNaN(n) ? null : n;
+    }
+
+    function isIdentifierHeader(h) {
+      return /^(week|zone|branch|hub|sp\s*id|sp\s*ids|id|month|city|area|vendor|store|name)$/i.test(String(h || '').trim());
+    }
+
+    function isSumMetricHeader(h) {
+      return /(orders|completed|count|total|hours|duration|mins|volume)/i.test(String(h || '').trim()) &&
+        !/avg|average|rate|%|compliance|time\s*\(/i.test(String(h || '').trim());
+    }
+
+    function applyMatrixData(matrix, sourceLabel) {
+      if (!Array.isArray(matrix) || matrix.length < 2) return false;
+      const headers = matrix[0].map((h) => String(h ?? '').trim());
+      const dataRows = matrix.slice(1).filter((r) => r.some((c) => String(c ?? '').trim() !== ''));
+      if (!headers.length || !dataRows.length) return false;
+
+      let idxDate = headers.findIndex((h) => /date|day|report/i.test(h));
+      if (idxDate === -1) idxDate = 0;
+
+      const kpiCols = [];
+      headers.forEach((header, idx) => {
+        if (!header || idx === idxDate || isIdentifierHeader(header)) return;
+
+        let numericCount = 0;
+        let percentCount = 0;
+        let decimalCount = 0;
+
+        dataRows.forEach((r) => {
+          const rawCell = r[idx];
+          if (rawCell === undefined || rawCell === null || rawCell === '') return;
+          const num = cleanNum(rawCell);
+          if (num !== null) {
+            numericCount++;
+            if (
+              String(rawCell).includes('%') ||
+              header.includes('%') ||
+              /rate|compliance|pct|share/i.test(header)
+            ) {
+              percentCount++;
+            }
+            if (String(rawCell).includes('.') && !String(rawCell).includes('%')) {
+              decimalCount++;
+            }
+          }
+        });
+
+        if (numericCount > 0) {
+          const isPercent = percentCount > 0;
+          const isSum = !isPercent && isSumMetricHeader(header);
+          kpiCols.push({
+            key: header,
+            index: idx,
+            label: header,
+            isPercent,
+            isSum,
+            hasDecimals: decimalCount > 0,
+            color: TREND_COLORS[kpiCols.length % TREND_COLORS.length],
+          });
+        }
+      });
+
+      const mappedRows = dataRows
+        .map((r) => {
+          const rawDate = String(r[idxDate] ?? '').trim();
+          if (!rawDate) return null;
+          const values = {};
+          kpiCols.forEach((col) => {
+            const rawCell = r[col.index];
+            let num = cleanNum(rawCell);
+            if (
+              num !== null &&
+              col.isPercent &&
+              !String(rawCell).includes('%') &&
+              num > 0 &&
+              num <= 1
+            ) {
+              num = num * 100;
+            }
+            values[col.key] = num;
+          });
+          return { date: rawDate, values };
+        })
+        .filter(Boolean);
+
+      dashboardData = mappedRows;
+      dynamicKpiCols = kpiCols;
+      selectedMetrics = new Set(kpiCols.slice(0, 3).map((c) => c.key));
+
+      if (mappedRows.length > 0 && kpiCols.length > 0) {
+        setSheetStatus('live', `${sourceLabel} · ${mappedRows.length} rows · ${kpiCols.length} KPIs`);
+      } else {
+        setSheetStatus('error', 'No numeric KPI columns detected');
+      }
+
+      populateDateFilterDropdown();
+      populateChartRangeDropdowns();
+      renderKPISelectMenu();
+      renderKPIs();
+      renderTrendChart();
+      return mappedRows.length > 0 && kpiCols.length > 0;
+    }
+
+    function updateIssueCounts() {
+      const count = getIssues().length;
+      document.getElementById('navIssueCountPill').textContent = count;
+      document.getElementById('recentCountLabel').textContent = count;
+    }
+
+    function renderRecentIssues() {
+      const list = document.getElementById('recentIssuesList');
+      if (!list) return;
+      const issues = getIssues().slice(0, 10);
+      if (!issues.length) {
+        list.innerHTML = `<div class="text-center py-6 text-[13px] text-[#8B7D74]">No issues logged yet.</div>`;
+        return;
+      }
+      list.innerHTML = issues
+        .map(
+          (i) => `
+          <div class="bg-brand-cream/70 border border-brand-border/70 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[13px] font-extrabold text-brand-maroon">#${escapeHtml(i.orderId)} · <span class="text-brand-orange">${escapeHtml(i.issueType)}</span></div>
+              <div class="text-[11px] text-[#7D6E66] truncate">${escapeHtml(i.riderName || '—')} · ${formatDateShort(i.timestamp)}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold shrink-0 ${i.status === 'Resolved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(i.status)}</span>
+          </div>`
+        )
+        .join('');
+    }
+
+    // Photo Lightbox Modal
+    window.openPhotoModal = function (src, orderId) {
+      document.getElementById('photoModalTitle').textContent = `Basket Photo · Order #${orderId}`;
+      document.getElementById('photoModalImg').src = src;
+      document.getElementById('photoModal').classList.remove('hidden');
+    };
+    document.getElementById('closePhotoModalBtn').addEventListener('click', () => {
+      document.getElementById('photoModal').classList.add('hidden');
+    });
+    document.getElementById('photoModal').addEventListener('click', (e) => {
+      if (e.target.id === 'photoModal') e.currentTarget.classList.add('hidden');
+    });
+
+    // =========================================================================
+    // NAVIGATION, PIN GATE & FORM HANDLERS
+    // =========================================================================
+    function showSection(section) {
+      const sForm = document.getElementById('sectionForm');
+      const sPin = document.getElementById('sectionPinGate');
+      const sDash = document.getElementById('sectionDashboard');
+      const btnForm = document.getElementById('navFormBtn');
+      const btnDash = document.getElementById('navDashboardBtn');
+
+      sForm.classList.add('hidden');
+      sPin.classList.add('hidden');
+      sDash.classList.add('hidden');
+
+      if (section === 'form') {
+        sForm.classList.remove('hidden');
+        btnForm.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 bg-brand-orange text-white shadow-sm cursor-pointer';
+        btnDash.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 text-white/80 hover:text-white cursor-pointer flex items-center gap-2';
+      } else {
+        if (isDashboardUnlocked) {
+          sDash.classList.remove('hidden');
+          renderKPIs();
+          renderTrendChart();
+          renderIssuesDashboard();
+        } else {
+          sPin.classList.remove('hidden');
+        }
+        btnDash.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 bg-brand-orange text-white shadow-sm cursor-pointer flex items-center gap-2';
+        btnForm.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 text-white/80 hover:text-white cursor-pointer';
+      }
+    }
+
+    document.getElementById('navFormBtn').addEventListener('click', () => showSection('form'));
+    document.getElementById('navDashboardBtn').addEventListener('click', () => showSection('dashboard'));
+    document.getElementById('jumpToDashboardBtn').addEventListener('click', () => showSection('dashboard'));
+
+    // Inner Form Tabs
+    document.getElementById('formTabLog').addEventListener('click', () => {
+      document.getElementById('formPanelLog').classList.remove('hidden');
+      document.getElementById('formPanelRecent').classList.add('hidden');
+      document.getElementById('formTabLog').className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer';
+      document.getElementById('formTabRecent').className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer';
+    });
+    document.getElementById('formTabRecent').addEventListener('click', () => {
+      document.getElementById('formPanelLog').classList.add('hidden');
+      document.getElementById('formPanelRecent').classList.remove('hidden');
+      document.getElementById('formTabRecent').className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer';
+      document.getElementById('formTabLog').className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer';
+      renderRecentIssues();
+    });
+
+    // PIN Gate
+    document.getElementById('pinForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('dashboardPinInput').value.trim();
+      const err = document.getElementById('pinErrorMsg');
+      if (val === DASHBOARD_PIN) {
+        isDashboardUnlocked = true;
+        sessionStorage.setItem('tmart_sheraton_unlocked', 'true');
+        err.classList.add('hidden');
+        document.getElementById('dashboardPinInput').value = '';
+        showSection('dashboard');
+        showToast('success', 'Dashboard unlocked.');
+      } else {
+        err.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('lockDashboardBtn').addEventListener('click', () => {
+      isDashboardUnlocked = false;
+      sessionStorage.removeItem('tmart_sheraton_unlocked');
+      showSection('dashboard');
+      showToast('info', 'Dashboard locked.');
+    });
+
+    // Issue Type -> Toggle Mandatory Photo Upload
+    document.getElementById('issueType').addEventListener('change', (e) => {
+      const container = document.getElementById('photoUploadContainer');
+      if (e.target.value === 'Basket Not Packed') {
+        container.classList.remove('hidden');
+      } else {
+        container.classList.add('hidden');
+      }
+    });
+
+    // Photo compression & preview
+    document.getElementById('issuePhotoInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxDim = 800;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          currentUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
+          document.getElementById('photoPreviewImg').src = currentUploadedPhotoBase64;
+          document.getElementById('photoPreviewWrapper').classList.remove('hidden');
+          document.getElementById('photoDropzone').classList.add('hidden');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('removePhotoBtn').addEventListener('click', () => {
+      currentUploadedPhotoBase64 = '';
+      document.getElementById('issuePhotoInput').value = '';
+      document.getElementById('photoPreviewWrapper').classList.add('hidden');
+      document.getElementById('photoDropzone').classList.remove('hidden');
+    });
+
+    // Form Submit
+    document.getElementById('issueForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const orderId = document.getElementById('orderId').value.trim();
+      const riderName = document.getElementById('riderName').value.trim();
+      const issueType = document.getElementById('issueType').value;
+      const notes = document.getElementById('issueNotes').value.trim();
+
+      if (!orderId) return showToast('error', 'Please enter Order ID.');
+      if (!riderName) return showToast('error', 'Please enter Rider / Captain Name.');
+      if (!issueType) return showToast('error', 'Please select an Issue Type.');
+      if (issueType === 'Basket Not Packed' && !currentUploadedPhotoBase64) {
+        return showToast('error', 'Photo is required for Basket Not Packed.');
+      }
+
+      const newIssue = {
+        id: 'ISS-' + Date.now(),
+        orderId,
+        riderName,
+        issueType,
+        notes,
+        photo: issueType === 'Basket Not Packed' ? currentUploadedPhotoBase64 : '',
+        status: 'Open',
+        timestamp: new Date().toISOString(),
+      };
+
+      const issues = getIssues();
+      issues.unshift(newIssue);
+      saveIssues(issues);
+      saveRiderName(riderName);
+
+      // Sync to Google Sheet "Issues" tab via Apps Script doPost
+      const apiUrl = getSavedSheetInput();
+      if (apiUrl) {
+        fetch(apiUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            id: newIssue.id,
+            orderId: newIssue.orderId,
+            riderName: newIssue.riderName,
+            issueType: newIssue.issueType,
+            notes: newIssue.notes,
+            status: newIssue.status,
+            photo: Boolean(newIssue.photo),
+            timestamp: newIssue.timestamp,
+          }),
+        }).catch((err) => console.warn('Failed to sync issue to sheet:', err));
+      }
+
+      e.target.reset();
+      currentUploadedPhotoBase64 = '';
+      document.getElementById('photoUploadContainer').classList.add('hidden');
+      document.getElementById('photoPreviewWrapper').classList.add('hidden');
+      document.getElementById('photoDropzone').classList.remove('hidden');
+
+      updateIssueCounts();
+      populateDateFilterDropdown();
+      renderRecentIssues();
+      renderIssuesDashboard();
+      showToast('success', apiUrl ? `Issue #${orderId} submitted & synced to Sheet.` : `Issue #${orderId} submitted locally.`);
+    });
+
+    // Tier 2: CORS-free JSONP fallback via dynamic <script> tag
+    function fetchGasJsonp(apiUrl) {
+      return new Promise((resolve, reject) => {
+        const callbackName = '__tmartGasCallback_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          delete window[callbackName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('JSONP request timed out'));
+        }, 10000);
+
+        window[callbackName] = (payload) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          resolve(payload);
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error('JSONP script failed to load'));
+        };
+
+        const sep = apiUrl.includes('?') ? '&' : '?';
+        script.src = `${apiUrl}${sep}callback=${encodeURIComponent(callbackName)}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    // 2-Tier Automatic Fetcher for Apps Script Web App API
+    async function fetchSheetWithTwoTiers(apiUrl) {
+      const trimmed = (apiUrl || '').trim();
+      if (!trimmed) {
+        setSheetStatus('idle', 'Not Connected');
+        renderKPIs();
+        renderTrendChart();
+        return;
+      }
+
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('animate-spin');
+      setSheetStatus('loading', 'Connecting to Apps Script API...');
+
+      try {
+        // Tier 1: Direct fetch(savedUrl) parsing JSON { headers: [...], rows: [...] }
+        try {
+          const res = await fetch(trimmed, { cache: 'no-store' });
+          if (res.ok) {
+            const payload = await res.json();
+            const matrix = normalizeApiPayload(payload);
+            if (matrix && applyMatrixData(matrix, 'Live Connected (Apps Script)')) {
+              showToast('success', `Synced ${dashboardData.length} rows via Apps Script API.`);
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn('Tier 1 (direct JSON fetch) failed, falling back to JSONP:', e);
+        }
+
+        // Tier 2: CORS-free JSONP fallback
+        try {
+          const payload = await fetchGasJsonp(trimmed);
+          const matrix = normalizeApiPayload(payload);
+          if (matrix && applyMatrixData(matrix, 'Live Connected (Apps Script)')) {
+            showToast('success', `Synced ${dashboardData.length} rows via JSONP.`);
+            return;
+          }
+        } catch (e) {
+          console.warn('Tier 2 (JSONP fallback) failed:', e);
+        }
+
+        // Both tiers failed
+        dashboardData = [];
+        dynamicKpiCols = [];
+        selectedMetrics = new Set();
+        setSheetStatus('error', 'Not Connected — check API URL or upload CSV');
+        populateDateFilterDropdown();
+        renderKPISelectMenu();
+        renderKPIs();
+        renderTrendChart();
+        showToast('error', 'Could not fetch from Apps Script API. Verify the URL or use Paste / Upload CSV.');
+      } finally {
+        icon.classList.remove('animate-spin');
+      }
+    }
+
+    // Apps Script API Modal Handlers
+    const sheetModal = document.getElementById('sheetModal');
+    document.getElementById('openSheetModalBtn').addEventListener('click', () => {
+      document.getElementById('sheetUrlInput').value = getSavedSheetInput();
+      sheetModal.classList.remove('hidden');
+    });
+    document.getElementById('closeSheetModalBtn').addEventListener('click', () => sheetModal.classList.add('hidden'));
+    document.getElementById('cancelSheetModalBtn').addEventListener('click', () => sheetModal.classList.add('hidden'));
+    sheetModal.addEventListener('click', (e) => {
+      if (e.target === sheetModal) sheetModal.classList.add('hidden');
+    });
+
+    document.getElementById('saveSheetUrlBtn').addEventListener('click', () => {
+      const val = document.getElementById('sheetUrlInput').value.trim();
+      if (!val) {
+        showToast('error', 'Please paste your Apps Script Web App URL.');
+        return;
+      }
+      localStorage.setItem(SHEET_URL_KEY, val);
+      sheetModal.classList.add('hidden');
+      fetchSheetWithTwoTiers(val);
+    });
+
+    document.getElementById('clearSheetUrlBtn').addEventListener('click', () => {
+      localStorage.removeItem(SHEET_URL_KEY);
+      document.getElementById('sheetUrlInput').value = '';
+      dashboardData = [];
+      dynamicKpiCols = [];
+      selectedMetrics = new Set();
+      setSheetStatus('idle', 'Not Connected');
+      populateDateFilterDropdown();
+      renderKPISelectMenu();
+      renderKPIs();
+      renderTrendChart();
+      sheetModal.classList.add('hidden');
+      showToast('info', 'Saved API URL cleared.');
+    });
+
+    document.getElementById('refreshSheetBtn').addEventListener('click', () => {
+      const saved = getSavedSheetInput();
+      if (!saved) {
+        document.getElementById('openSheetModalBtn').click();
+        showToast('info', 'Paste your Apps Script Web App URL first.');
+        return;
+      }
+      fetchSheetWithTwoTiers(saved);
+    });
+
+    // Paste / Upload CSV Modal Handlers
+    const csvModal = document.getElementById('csvModal');
+    document.getElementById('openCsvModalBtn').addEventListener('click', () => csvModal.classList.remove('hidden'));
+    document.getElementById('closeCsvModalBtn').addEventListener('click', () => csvModal.classList.add('hidden'));
+    document.getElementById('cancelCsvModalBtn').addEventListener('click', () => csvModal.classList.add('hidden'));
+    csvModal.addEventListener('click', (e) => {
+      if (e.target === csvModal) csvModal.classList.add('hidden');
+    });
+
+    document.getElementById('applyPasteCsvBtn').addEventListener('click', () => {
+      const text = document.getElementById('pasteCsvTextarea').value.trim();
+      if (!text) {
+        showToast('error', 'Please paste CSV content first.');
+        return;
+      }
+      const ok = applyMatrixData(parseCSV(text), 'CSV Loaded');
+      if (ok) {
+        csvModal.classList.add('hidden');
+        showToast('success', `Loaded ${dashboardData.length} rows & ${dynamicKpiCols.length} real KPIs.`);
+      } else {
+        showToast('error', 'Could not detect numeric KPI columns in the pasted CSV.');
+      }
+    });
+
+    document.getElementById('manualCsvInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const ok = applyMatrixData(parseCSV(String(reader.result || '')), 'CSV Loaded');
+        if (ok) {
+          csvModal.classList.add('hidden');
+          showToast('success', `Loaded ${dashboardData.length} rows from ${escapeHtml(file.name)}.`);
+        } else {
+          showToast('error', 'No valid numeric KPI columns found in file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // =========================================================================
+    // DATE FILTER, DYNAMIC KPI CARDS & TREND CHART
+    // =========================================================================
+    function getFilteredSheetData() {
+      if (selectedDateFilter === 'ALL') return dashboardData;
+      return dashboardData.filter((r) => r.date === selectedDateFilter);
+    }
+
+    function populateDateFilterDropdown() {
+      const select = document.getElementById('dashboardDateFilter');
+      if (!select) return;
+      const uniqueDates = new Set();
+      dashboardData.forEach((r) => {
+        if (r.date) uniqueDates.add(r.date);
+      });
+      getIssues().forEach((i) => {
+        const d = formatDateShort(i.timestamp);
+        if (d) uniqueDates.add(d);
+      });
+
+      if (!uniqueDates.has(selectedDateFilter)) {
+        selectedDateFilter = 'ALL';
+      }
+
+      const options = [`<option value="ALL">All Dates</option>`];
+      Array.from(uniqueDates).forEach((d) => {
+        options.push(`<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`);
+      });
+      select.innerHTML = options.join('');
+      select.value = selectedDateFilter;
+    }
+
+    function populateChartRangeDropdowns() {
+      const fromSel = document.getElementById('chartFromDate');
+      const toSel = document.getElementById('chartToDate');
+      if (!fromSel || !toSel) return;
+
+      if (!dashboardData.length) {
+        fromSel.innerHTML = '<option value="0">—</option>';
+        toSel.innerHTML = '<option value="0">—</option>';
+        chartFromDateIdx = 0;
+        chartToDateIdx = 0;
+        return;
+      }
+
+      const opts = dashboardData
+        .map((r, idx) => `<option value="${idx}">${escapeHtml(r.date)}</option>`)
+        .join('');
+
+      fromSel.innerHTML = opts;
+      toSel.innerHTML = opts;
+
+      chartFromDateIdx = 0;
+      chartToDateIdx = dashboardData.length - 1;
+      fromSel.value = String(chartFromDateIdx);
+      toSel.value = String(chartToDateIdx);
+    }
+
+    document.getElementById('chartFromDate').addEventListener('change', (e) => {
+      chartFromDateIdx = parseInt(e.target.value, 10) || 0;
+      if (chartFromDateIdx > chartToDateIdx) {
+        chartToDateIdx = chartFromDateIdx;
+        document.getElementById('chartToDate').value = String(chartToDateIdx);
+      }
+      renderTrendChart();
+    });
+
+    document.getElementById('chartToDate').addEventListener('change', (e) => {
+      chartToDateIdx = parseInt(e.target.value, 10) || 0;
+      if (chartToDateIdx < chartFromDateIdx) {
+        chartFromDateIdx = chartToDateIdx;
+        document.getElementById('chartFromDate').value = String(chartFromDateIdx);
+      }
+      renderTrendChart();
+    });
+
+    document.getElementById('resetChartRangeBtn').addEventListener('click', () => {
+      if (!dashboardData.length) return;
+      chartFromDateIdx = 0;
+      chartToDateIdx = dashboardData.length - 1;
+      document.getElementById('chartFromDate').value = String(chartFromDateIdx);
+      document.getElementById('chartToDate').value = String(chartToDateIdx);
+      renderTrendChart();
+    });
+
+    document.getElementById('dashboardDateFilter').addEventListener('change', (e) => {
+      selectedDateFilter = e.target.value;
+      renderKPIs();
+      renderTrendChart();
+      renderIssuesDashboard();
+    });
+
+    function computeAggregate(col) {
+      const source = getFilteredSheetData();
+      const vals = source.map((r) => r.values[col.key]).filter((v) => v !== null && !isNaN(v));
+      if (!vals.length) return null;
+      if (col.isSum) return vals.reduce((a, b) => a + b, 0);
+      return vals.reduce((a, b) => a + b, 0) / vals.length;
+    }
+
+    function renderKPIs() {
+      const grid = document.getElementById('kpiGrid');
+      const sourceCount = getFilteredSheetData().length;
+
+      if (!dynamicKpiCols.length || !dashboardData.length) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white border border-brand-border/80 rounded-2xl p-8 text-center shadow-sm">
+            <div class="text-[15px] font-extrabold text-brand-maroon">No live KPI data loaded</div>
+            <p class="text-[13px] text-[#7D6E66] mt-1.5">
+              Zero fake or placeholder KPIs are shown. Click <strong>Connect API URL</strong> to paste your Apps Script <code>/exec</code> URL, or use <strong>Paste / Upload CSV</strong>.
+            </p>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = dynamicKpiCols
+        .map((col, idx) => {
+          const rawVal = computeAggregate(col);
+          let displayVal = '—';
+          if (rawVal !== null) {
+            if (col.isPercent) displayVal = `${rawVal.toFixed(1)}%`;
+            else if (col.isSum) displayVal = Math.round(rawVal).toLocaleString('en-US');
+            else displayVal = col.hasDecimals ? rawVal.toFixed(1) : Math.round(rawVal).toLocaleString('en-US');
+          }
+
+          if (idx === 0) {
+            return `
+            <div class="bg-brand-orange text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-col justify-between">
+              <div class="text-[10.5px] font-bold tracking-wider uppercase text-white/90 break-words">${escapeHtml(col.label)}</div>
+              <div class="text-[26px] sm:text-[28px] font-extrabold leading-none mt-2.5">${displayVal}</div>
+              <div class="text-[11px] font-semibold text-brand-lime mt-2">${selectedDateFilter === 'ALL' ? `${sourceCount} rows` : escapeHtml(selectedDateFilter)}</div>
+            </div>`;
+          }
+
+          return `
+          <div class="bg-white border border-brand-border/60 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+            <div class="text-[10px] font-bold tracking-wider uppercase text-[#6E5E56] leading-snug break-words">${escapeHtml(col.label)}</div>
+            <div class="text-[24px] sm:text-[26px] font-extrabold text-brand-maroon leading-none mt-2.5">${displayVal}</div>
+            <div class="text-[10.5px] font-medium text-[#9A8D84] mt-2">${col.isSum ? 'total' : 'avg'} · ${selectedDateFilter === 'ALL' ? 'all dates' : escapeHtml(selectedDateFilter)}</div>
+          </div>`;
+        })
+        .join('');
+    }
+
+    function renderKPISelectMenu() {
+      const menu = document.getElementById('kpiSelectMenu');
+      const label = document.getElementById('kpiSelectLabel');
+      label.textContent = `${selectedMetrics.size} KPI${selectedMetrics.size === 1 ? '' : 's'} selected`;
+
+      if (!dynamicKpiCols.length) {
+        menu.innerHTML = `<div class="px-3 py-2 text-[12px] text-[#7D6E66]">No KPIs loaded yet</div>`;
+        return;
+      }
+
+      menu.innerHTML = dynamicKpiCols
+        .map(
+          (m) => `
+          <label class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-brand-cream cursor-pointer text-[12.5px] font-semibold text-brand-maroon">
+            <input
+              type="checkbox"
+              data-metric="${escapeHtml(m.key)}"
+              ${selectedMetrics.has(m.key) ? 'checked' : ''}
+              class="accent-[#FF5A00] w-4 h-4 rounded"
+            />
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${m.color}"></span>
+            <span class="truncate" title="${escapeHtml(m.label)}">${escapeHtml(m.label)}</span>
+          </label>`
+        )
+        .join('');
+
+      menu.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const key = e.target.getAttribute('data-metric');
+          if (e.target.checked) selectedMetrics.add(key);
+          else if (selectedMetrics.size > 1) selectedMetrics.delete(key);
+          else e.target.checked = true;
+          label.textContent = `${selectedMetrics.size} KPI${selectedMetrics.size === 1 ? '' : 's'} selected`;
+          renderTrendChart();
+        });
+      });
+    }
+
+    document.getElementById('kpiSelectBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('kpiSelectMenu').classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('kpiSelectMenu');
+      const btn = document.getElementById('kpiSelectBtn');
+      if (!menu.contains(e.target) && !btn.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    function renderTrendChart() {
+      const ctx = document.getElementById('kpiTrendChart').getContext('2d');
+      const legendEl = document.getElementById('chartLegend');
+      const highlightNote = document.getElementById('chartHighlightNote');
+
+      if (trendChart) {
+        trendChart.destroy();
+        trendChart = null;
+      }
+
+      if (!dashboardData.length || !dynamicKpiCols.length) {
+        highlightNote.classList.add('hidden');
+        legendEl.innerHTML = `<span class="text-[#7D6E66]">Connect a Google Sheet or upload CSV to plot real KPI trends.</span>`;
+        return;
+      }
+
+      if (selectedDateFilter !== 'ALL') {
+        highlightNote.textContent = `· Highlighting ${selectedDateFilter}`;
+        highlightNote.classList.remove('hidden');
+      } else {
+        highlightNote.classList.add('hidden');
+      }
+
+      // Always plot ALL dates from the sheet so lines stay connected
+      const start = Math.max(0, Math.min(chartFromDateIdx, dashboardData.length - 1));
+      const end = Math.max(start, Math.min(chartToDateIdx, dashboardData.length - 1));
+      const chartRows = dashboardData.slice(start, end + 1);
+      const labels = chartRows.map((r) => r.date);
+      const activeCols = dynamicKpiCols.filter((c) => selectedMetrics.has(c.key));
+
+      const datasets = activeCols.map((m) => ({
+        label: m.label,
+        data: chartRows.map((r) => r.values[m.key]),
+        borderColor: m.color,
+        backgroundColor: m.color,
+        borderWidth: 2.5,
+        borderDash: m.isPercent ? [] : [5, 5],
+        tension: 0.35,
+        pointRadius: labels.map((d) => (selectedDateFilter !== 'ALL' && d === selectedDateFilter ? 8 : 4)),
+        pointBorderColor: '#FFFFFF',
+        pointBorderWidth: 1.5,
+        pointHoverRadius: 8,
+        fill: false,
+        spanGaps: true,
+        yAxisID: m.isPercent ? 'yPct' : 'yVal',
+      }));
+
+      const hasPct = activeCols.some((m) => m.isPercent);
+      const hasVal = activeCols.some((m) => !m.isPercent);
+
+      trendChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#410E0E',
+              titleFont: { family: 'Plus Jakarta Sans', weight: '700' },
+              bodyFont: { family: 'Plus Jakarta Sans' },
+              padding: 10,
+              cornerRadius: 10,
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: (c) =>
+                  selectedDateFilter !== 'ALL' && labels[c.index] === selectedDateFilter ? '#FF5A00' : '#7D6E66',
+                font: (c) => ({
+                  size: 11,
+                  weight: selectedDateFilter !== 'ALL' && labels[c.index] === selectedDateFilter ? '800' : '600',
+                }),
+              },
+            },
+            yPct: {
+              display: hasPct,
+              position: 'left',
+              min: 0,
+              max: 100,
+              grid: { color: '#F1E6D8' },
+              ticks: {
+                color: '#7D6E66',
+                font: { size: 11 },
+                callback: (v) => `${v}%`,
+              },
+            },
+            yVal: {
+              display: hasVal,
+              position: hasPct ? 'right' : 'left',
+              grid: { drawOnChartArea: !hasPct, color: '#F1E6D8' },
+              ticks: {
+                color: '#7D6E66',
+                font: { size: 11 },
+              },
+            },
+          },
+        },
+      });
+
+      legendEl.innerHTML = activeCols
+        .map(
+          (m) => `
+          <div class="inline-flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full" style="background:${m.color}"></span>
+            <span>${escapeHtml(m.label)}</span>
+          </div>`
+        )
+        .join('');
+    }
+
+    // =========================================================================
+    // LOGGED ISSUES TABLE, FILTERS, STATUS TOGGLE, DELETE, EXPORT CSV
+    // =========================================================================
+    function renderIssuesDashboard() {
+      const allIssues = getIssues();
+      const dateFilteredIssues =
+        selectedDateFilter === 'ALL'
+          ? allIssues
+          : allIssues.filter((i) => formatDateShort(i.timestamp) === selectedDateFilter);
+
+      const filterVal = document.getElementById('filterIssueType').value;
+      const searchVal = (document.getElementById('searchIssuesInput').value || '').trim().toLowerCase();
+
+      const filtered = dateFilteredIssues.filter((i) => {
+        const matchesType = filterVal === 'ALL' || i.issueType === filterVal;
+        const matchesSearch =
+          !searchVal ||
+          String(i.orderId || '').toLowerCase().includes(searchVal) ||
+          String(i.riderName || '').toLowerCase().includes(searchVal);
+        return matchesType && matchesSearch;
+      });
+
+      // Summary Pills
+      const pillsEl = document.getElementById('issueSummaryPills');
+      const totalOpen = dateFilteredIssues.filter((i) => i.status === 'Open').length;
+      const pillsHtml = [
+        `<div class="bg-brand-maroon text-white rounded-xl p-3.5">
+          <div class="text-[10.5px] font-bold text-white/70 uppercase">Total Issues</div>
+          <div class="text-[22px] font-extrabold mt-0.5">${dateFilteredIssues.length}</div>
+          <div class="text-[10.5px] text-brand-lime font-semibold">${totalOpen} open</div>
+        </div>`,
+        ...ISSUE_TYPES.map((type) => {
+          const cnt = dateFilteredIssues.filter((i) => i.issueType === type).length;
+          return `<div class="bg-brand-cream border border-brand-border/80 rounded-xl p-3.5">
+            <div class="text-[10.5px] font-bold text-[#7A6B63] truncate" title="${escapeHtml(type)}">${escapeHtml(type)}</div>
+            <div class="text-[22px] font-extrabold text-brand-maroon mt-0.5">${cnt}</div>
+          </div>`;
+        }),
+      ];
+      pillsEl.innerHTML = pillsHtml.join('');
+
+      // Table Body
+      const tbody = document.getElementById('issuesTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-[#8B7D74] text-[13px]">No issues match the selected filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((item) => {
+          const dt = new Date(item.timestamp);
+          const formattedTime = isNaN(dt.getTime())
+            ? item.timestamp
+            : dt.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+          const photoCell = item.photo
+            ? `<button type="button" onclick="openPhotoModal('${item.photo}', '${escapeHtml(item.orderId)}')" class="cursor-pointer block">
+                 <img src="${item.photo}" alt="Basket photo" class="w-10 h-10 object-cover rounded-lg border border-brand-border hover:scale-105 transition-transform" />
+               </button>`
+            : `<span class="text-[#A99D94]">—</span>`;
+
+          return `
+          <tr class="hover:bg-brand-cream/60 transition-colors">
+            <td class="py-3 px-4 font-extrabold text-brand-maroon whitespace-nowrap">#${escapeHtml(item.orderId)}</td>
+            <td class="py-3 px-4 font-semibold text-brand-maroon whitespace-nowrap">${escapeHtml(item.riderName || '—')}</td>
+            <td class="py-3 px-4 font-semibold text-brand-orange whitespace-nowrap">${escapeHtml(item.issueType)}</td>
+            <td class="py-3 px-4 text-[#6B5A59] whitespace-nowrap">${formattedTime}</td>
+            <td class="py-3 px-4">${photoCell}</td>
+            <td class="py-3 px-4 text-[#6B5A59] max-w-[190px] truncate" title="${escapeHtml(item.notes || '')}">${escapeHtml(item.notes || '—')}</td>
+            <td class="py-3 px-4">
+              <button
+                type="button"
+                onclick="toggleIssueStatus('${item.id}')"
+                class="px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-colors ${
+                  item.status === 'Resolved'
+                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                    : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                }"
+              >
+                ${escapeHtml(item.status)}
+              </button>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <button
+                type="button"
+                onclick="deleteIssue('${item.id}')"
+                class="text-red-600 hover:text-red-800 font-bold text-[12px] px-2 py-1 rounded hover:bg-red-50 cursor-pointer"
+              >
+                Delete
+              </button>
+            </td>
+          </tr>`;
+        })
+        .join('');
+    }
+
+    window.toggleIssueStatus = function (id) {
+      const issues = getIssues().map((i) =>
+        i.id === id ? { ...i, status: i.status === 'Open' ? 'Resolved' : 'Open' } : i
+      );
+      saveIssues(issues);
+      renderRecentIssues();
+      renderIssuesDashboard();
+    };
+
+    window.deleteIssue = function (id) {
+      const issues = getIssues().filter((i) => i.id !== id);
+      saveIssues(issues);
+      updateIssueCounts();
+      renderRecentIssues();
+      renderIssuesDashboard();
+      showToast('info', 'Issue removed.');
+    };
+
+    document.getElementById('filterIssueType').addEventListener('change', renderIssuesDashboard);
+    document.getElementById('searchIssuesInput').addEventListener('input', renderIssuesDashboard);
+
+    document.getElementById('exportIssuesBtn').addEventListener('click', () => {
+      const issues = getIssues();
+      if (!issues.length) {
+        showToast('error', 'No issues to export.');
+        return;
+      }
+      const headers = ['ID', 'Order ID', 'Rider / Captain Name', 'Issue Type', 'Has Photo', 'Notes', 'Status', 'Timestamp'];
+      const rows = issues.map((i) => [
+        i.id,
+        i.orderId,
+        `"${(i.riderName || '').replace(/"/g, '""')}"`,
+        `"${(i.issueType || '').replace(/"/g, '""')}"`,
+        i.photo ? 'Yes' : 'No',
+        `"${(i.notes || '').replace(/"/g, '""')}"`,
+        i.status,
+        i.timestamp,
+      ]);
+      const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tmart_sheraton_issues_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderRiderDatalist();
+      updateIssueCounts();
+      renderRecentIssues();
+      renderIssuesDashboard();
+      populateChartRangeDropdowns();
+      renderKPISelectMenu();
+      renderKPIs();
+      renderTrendChart();
+
+      // Auto-fetch saved sheet on load if configured
+      const savedUrl = getSavedSheetInput();
+      if (savedUrl) {
+        fetchSheetWithTwoTiers(savedUrl);
+      } else {
+        setSheetStatus('idle', 'Not Connected');
+      }
+    });
+  </script>
+</body>
+</html>
