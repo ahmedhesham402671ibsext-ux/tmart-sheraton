@@ -947,17 +947,30 @@
     }
 
     function applyGasPayload(payload, sourceLabel) {
+      let updatedIssues = false;
       if (payload && Array.isArray(payload.issues)) {
         sheetIssues = payload.issues.map((iss) => ({
-          ...iss,
+          id: iss.id || ('ISS-' + Math.random().toString(36).slice(2, 8)),
+          orderId: iss.orderId || '',
+          riderName: iss.riderName || '',
+          issueType: iss.issueType || '',
+          notes: iss.notes || '',
+          status: iss.status || 'Open',
           photo: iss.hasPhoto ? 'SHEET_PHOTO' : '',
+          timestamp: iss.timestamp || ''
         }));
+        saveIssues(sheetIssues);
         updateIssueCounts();
         renderRecentIssues();
         renderIssuesDashboard();
+        updatedIssues = true;
       }
-      if (payload && Array.isArray(payload.headers) && Array.isArray(payload.rows)) {
+      if (payload && Array.isArray(payload.headers) && Array.isArray(payload.rows) && payload.rows.length > 0) {
         return applyObjectsData(payload.headers, payload.rows, sourceLabel);
+      }
+      if (updatedIssues) {
+        setSheetStatus('live', `Issues Synced (${sheetIssues.length})`);
+        return true;
       }
       return false;
     }
@@ -970,7 +983,8 @@
 
       try {
         // Tier 1: Direct fetch JSON
-        const res = await fetch(targetUrl);
+        const sep = targetUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${targetUrl}${sep}t=${Date.now()}`);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (applyGasPayload(data, 'Apps Script')) {
