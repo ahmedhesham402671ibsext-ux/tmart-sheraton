@@ -114,7 +114,6 @@
           class="px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 text-white/80 hover:text-white cursor-pointer flex items-center gap-2"
         >
           <span>KPI Dashboard</span>
-          <span id="navIssueCountPill" class="bg-brand-lime text-brand-maroon text-[11px] font-extrabold px-2 py-0.5 rounded-full">0</span>
         </button>
       </div>
     </div>
@@ -181,7 +180,7 @@
                 />
               </div>
 
-              <!-- Captain Rider -->
+              <!-- Rider / Captain Name -->
               <div>
                 <label for="riderName" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
                   Captain Rider <span class="text-brand-orange">*</span>
@@ -778,9 +777,7 @@
 
     function updateIssueCounts() {
       const count = getIssues().length;
-      const navPill = document.getElementById('navIssueCountPill');
       const recentLbl = document.getElementById('recentCountLabel');
-      if (navPill) navPill.textContent = String(count);
       if (recentLbl) recentLbl.textContent = String(count);
     }
 
