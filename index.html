@@ -956,7 +956,7 @@
           issueType: iss.issueType || '',
           notes: iss.notes || '',
           status: iss.status || 'Open',
-          photo: iss.hasPhoto ? 'SHEET_PHOTO' : '',
+          photo: iss.photoUrl || (iss.hasPhoto ? 'SHEET_PHOTO' : ''),
           timestamp: iss.timestamp || ''
         }));
         saveIssues(sheetIssues);
@@ -1488,7 +1488,7 @@
           formData.append('issueType', newIssue.issueType);
           formData.append('notes', newIssue.notes);
           formData.append('status', newIssue.status);
-          formData.append('photo', newIssue.photo ? 'Yes' : 'No');
+          formData.append('photo', newIssue.photo || 'No');
           formData.append('timestamp', newIssue.timestamp);
 
           await fetch(apiUrl, {
