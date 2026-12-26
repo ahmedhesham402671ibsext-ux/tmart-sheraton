@@ -1397,13 +1397,13 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const maxW = 800;
+          const maxW = 500;
           const scale = img.width > maxW ? maxW / img.width : 1;
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          currentUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.7);
+          currentUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.6);
           photoPreviewImg.src = currentUploadedPhotoBase64;
           photoPreviewWrapper.classList.remove('hidden');
         };
@@ -1475,26 +1475,26 @@
       }
       updateIssueCounts();
       renderRecentIssues();
-      renderIssuesDashboard();
-
-      // Send POST to Apps Script ('issue' tab) using Form Data (URLSearchParams)
+      // Send POST to Apps Script ('issue' tab) as plain-text JSON so large base64 images are never truncated
       const apiUrl = getSavedSheetInput();
       if (apiUrl) {
         try {
-          const formData = new URLSearchParams();
-          formData.append('id', newIssue.id);
-          formData.append('orderId', newIssue.orderId);
-          formData.append('riderName', newIssue.riderName);
-          formData.append('issueType', newIssue.issueType);
-          formData.append('notes', newIssue.notes);
-          formData.append('status', newIssue.status);
-          formData.append('photo', newIssue.photo || 'No');
-          formData.append('timestamp', newIssue.timestamp);
-
           await fetch(apiUrl, {
             method: 'POST',
             mode: 'no-cors',
-            body: formData,
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8',
+            },
+            body: JSON.stringify({
+              id: newIssue.id,
+              orderId: newIssue.orderId,
+              riderName: newIssue.riderName,
+              issueType: newIssue.issueType,
+              notes: newIssue.notes,
+              status: newIssue.status,
+              photo: newIssue.photo || 'No',
+              timestamp: newIssue.timestamp,
+            }),
           });
           showToast('success', 'Issue logged & sent to Google Sheet (issue tab)!');
         } catch (err) {
