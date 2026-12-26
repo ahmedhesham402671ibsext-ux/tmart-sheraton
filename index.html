@@ -1454,25 +1454,25 @@
 
       // Update local state immediately
       const localList = JSON.parse(localStorage.getItem(ISSUES_STORAGE_KEY) || '[]');
-      localList.unshift(newIssue);
-      saveIssues(localList);
-      if (sheetIssues.length > 0) {
-        sheetIssues.unshift(newIssue);
-      }
-
-      updateIssueCounts();
-      renderRecentIssues();
-      renderIssuesDashboard();
-
-      // Send POST to Apps Script ('issue' tab)
+      // Send POST to Apps Script ('issue' tab) using Form Data (URLSearchParams)
+      // This avoids Google Apps Script 302 redirect JSON body loss issues
       const apiUrl = getSavedSheetInput();
       if (apiUrl) {
         try {
+          const formData = new URLSearchParams();
+          formData.append('id', newIssue.id);
+          formData.append('orderId', newIssue.orderId);
+          formData.append('riderName', newIssue.riderName);
+          formData.append('issueType', newIssue.issueType);
+          formData.append('notes', newIssue.notes);
+          formData.append('status', newIssue.status);
+          formData.append('photo', newIssue.photo ? 'Yes' : 'No');
+          formData.append('timestamp', newIssue.timestamp);
+
           await fetch(apiUrl, {
             method: 'POST',
             mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(newIssue),
+            body: formData,
           });
           showToast('success', 'Issue logged & sent to Google Sheet (issue tab)!');
         } catch (err) {
