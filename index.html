@@ -675,7 +675,7 @@
     const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwCyZl-q06wgSGM_r4NLVmVvLyQKzZQPzNra3YMTLF2Mp42Dob3eR5KtovditeO61Kd3Q/exec';
     const ISSUES_STORAGE_KEY = 'tmart_sheraton_issues_v4';
     const RIDERS_STORAGE_KEY = 'tmart_sheraton_riders_v2';
-    const SHEET_URL_KEY = 'tmart_sheraton_gas_api_url_v1';
+    const SHEET_URL_KEY = 'tmart_sheraton_gas_api_url_v2';
     const DASHBOARD_PIN = '5555';
 
     const ISSUE_TYPES = [
@@ -706,7 +706,12 @@
     // APPS SCRIPT API MODAL & 2-TIER AUTOMATIC FETCHING (JSON + JSONP)
     // =========================================================================
     function getSavedSheetInput() {
-      return (localStorage.getItem(SHEET_URL_KEY) || DEFAULT_GAS_API_URL).trim();
+      const saved = (localStorage.getItem(SHEET_URL_KEY) || '').trim();
+      // Always prefer the permanent default URL unless the user saved a valid Apps Script URL
+      if (!saved || saved.includes('macros/talabat.com')) {
+        return DEFAULT_GAS_API_URL;
+      }
+      return saved;
     }
 
     // Convert Apps Script JSON payload { headers: [...], rows: [{ col: val }] } into matrix
@@ -1032,6 +1037,10 @@
       } else {
         if (isDashboardUnlocked) {
           sDash.classList.remove('hidden');
+          // Auto-fetch if dashboard is opened with no live data loaded yet
+          if (!dashboardData.length) {
+            fetchSheetWithTwoTiers(getSavedSheetInput());
+          }
           renderKPIs();
           renderTrendChart();
           renderIssuesDashboard();
