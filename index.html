@@ -218,13 +218,13 @@
                   <option value="Koffee Kulture Delay">Koffee Kulture Delay</option>
                   <option value="Every Day Delay">Every Day Delay</option>
                 </select>
-              </div>
-
-              <!-- Mandatory Photo Upload (Auto-shown for Basket Not Packed) -->
-              <div id="photoUploadContainer" class="hidden animate-fade-slide">
+              <!-- Photo Upload (Optional for all issues, Required for Basket Not Packed) -->
+              <div id="photoUploadContainer" class="animate-fade-slide">
                 <label for="issuePhotoInput" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
-                  Basket Photo <span class="text-brand-orange">*</span>
-                  <span class="text-[11px] font-semibold text-red-600 ml-1">(Required for Basket Not Packed)</span>
+                  Photo
+                  <span id="photoRequiredStar" class="text-brand-orange hidden">*</span>
+                  <span id="photoOptionalHint" class="text-[#8B7D74] font-normal">(Optional)</span>
+                  <span id="photoRequiredHint" class="hidden text-[11px] font-semibold text-red-600 ml-1">(Required for Basket Not Packed)</span>
                 </label>
 
                 <label
@@ -761,22 +761,23 @@
       } catch {
         return [];
       }
-    }
+    // Issue Type -> Photo is always visible; Required only for "Basket Not Packed"
+    const issueTypeSelect = document.getElementById('issueType');
+    const photoUploadContainer = document.getElementById('photoUploadContainer');
+    const photoRequiredStar = document.getElementById('photoRequiredStar');
+    const photoOptionalHint = document.getElementById('photoOptionalHint');
+    const photoRequiredHint = document.getElementById('photoRequiredHint');
+    const issuePhotoInput = document.getElementById('issuePhotoInput');
+    const photoPreviewWrapper = document.getElementById('photoPreviewWrapper');
+    const photoPreviewImg = document.getElementById('photoPreviewImg');
+    const removePhotoBtn = document.getElementById('removePhotoBtn');
 
-    function saveIssues(list) {
-      localStorage.setItem(ISSUES_STORAGE_KEY, JSON.stringify(list));
-    }
-
-    function formatDateShort(iso) {
-      if (!iso) return '—';
-      const d = new Date(iso);
-      if (isNaN(d.getTime())) return String(iso);
-      return d.toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+    issueTypeSelect.addEventListener('change', () => {
+      const isBasket = issueTypeSelect.value === 'Basket Not Packed';
+      if (photoRequiredStar) photoRequiredStar.classList.toggle('hidden', !isBasket);
+      if (photoRequiredHint) photoRequiredHint.classList.toggle('hidden', !isBasket);
+      if (photoOptionalHint) photoOptionalHint.classList.toggle('hidden', isBasket);
+    });
     }
 
     function updateIssueCounts() {
@@ -1509,8 +1510,10 @@
       // Reset form
       e.target.reset();
       currentUploadedPhotoBase64 = '';
-      photoUploadContainer.classList.add('hidden');
       photoPreviewWrapper.classList.add('hidden');
+      if (photoRequiredStar) photoRequiredStar.classList.add('hidden');
+      if (photoRequiredHint) photoRequiredHint.classList.add('hidden');
+      if (photoOptionalHint) photoOptionalHint.classList.remove('hidden');
     });
 
     // =========================================================================
