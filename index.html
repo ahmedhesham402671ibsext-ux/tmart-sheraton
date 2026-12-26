@@ -761,23 +761,6 @@
       } catch {
         return [];
       }
-    // Issue Type -> Photo is always visible; Required only for "Basket Not Packed"
-    const issueTypeSelect = document.getElementById('issueType');
-    const photoUploadContainer = document.getElementById('photoUploadContainer');
-    const photoRequiredStar = document.getElementById('photoRequiredStar');
-    const photoOptionalHint = document.getElementById('photoOptionalHint');
-    const photoRequiredHint = document.getElementById('photoRequiredHint');
-    const issuePhotoInput = document.getElementById('issuePhotoInput');
-    const photoPreviewWrapper = document.getElementById('photoPreviewWrapper');
-    const photoPreviewImg = document.getElementById('photoPreviewImg');
-    const removePhotoBtn = document.getElementById('removePhotoBtn');
-
-    issueTypeSelect.addEventListener('change', () => {
-      const isBasket = issueTypeSelect.value === 'Basket Not Packed';
-      if (photoRequiredStar) photoRequiredStar.classList.toggle('hidden', !isBasket);
-      if (photoRequiredHint) photoRequiredHint.classList.toggle('hidden', !isBasket);
-      if (photoOptionalHint) photoOptionalHint.classList.toggle('hidden', isBasket);
-    });
     }
 
     function updateIssueCounts() {
@@ -1373,22 +1356,22 @@
     });
 
     // Issue Type -> Show/Hide Mandatory Photo Upload for "Basket Not Packed"
+    // Issue Type -> Photo is always visible; Required only for "Basket Not Packed"
     const issueTypeSelect = document.getElementById('issueType');
     const photoUploadContainer = document.getElementById('photoUploadContainer');
+    const photoRequiredStar = document.getElementById('photoRequiredStar');
+    const photoOptionalHint = document.getElementById('photoOptionalHint');
+    const photoRequiredHint = document.getElementById('photoRequiredHint');
     const issuePhotoInput = document.getElementById('issuePhotoInput');
     const photoPreviewWrapper = document.getElementById('photoPreviewWrapper');
     const photoPreviewImg = document.getElementById('photoPreviewImg');
     const removePhotoBtn = document.getElementById('removePhotoBtn');
 
     issueTypeSelect.addEventListener('change', () => {
-      if (issueTypeSelect.value === 'Basket Not Packed') {
-        photoUploadContainer.classList.remove('hidden');
-      } else {
-        photoUploadContainer.classList.add('hidden');
-        currentUploadedPhotoBase64 = '';
-        issuePhotoInput.value = '';
-        photoPreviewWrapper.classList.add('hidden');
-      }
+      const isBasket = issueTypeSelect.value === 'Basket Not Packed';
+      if (photoRequiredStar) photoRequiredStar.classList.toggle('hidden', !isBasket);
+      if (photoRequiredHint) photoRequiredHint.classList.toggle('hidden', !isBasket);
+      if (photoOptionalHint) photoOptionalHint.classList.toggle('hidden', isBasket);
     });
 
     issuePhotoInput.addEventListener('change', (e) => {
