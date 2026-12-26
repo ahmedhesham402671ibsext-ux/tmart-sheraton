@@ -670,175 +670,70 @@
 
   <script>
     // =========================================================================
-    // CONSTANTS & LOCAL STORAGE KEYS (PERMANENT API URL, ZERO FAKE KPIS)
+    // CONFIGURATION, CONSTANTS & GLOBAL STATE
     // =========================================================================
     const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwCyZl-q06wgSGM_r4NLVmVvLyQKzZQPzNra3YMTLF2Mp42Dob3eR5KtovditeO61Kd3Q/exec';
-    const ISSUES_STORAGE_KEY = 'tmart_sheraton_issues_v4';
-    const RIDERS_STORAGE_KEY = 'tmart_sheraton_riders_v2';
-    const SHEET_URL_KEY = 'tmart_sheraton_gas_api_url_v2';
     const DASHBOARD_PIN = '5555';
+    const SHEET_URL_KEY = 'tmart_sheraton_gas_api_url';
+    const ISSUES_STORAGE_KEY = 'tmart_sheraton_issues';
+    const RIDERS_STORAGE_KEY = 'tmart_sheraton_riders';
 
-    const ISSUE_TYPES = [
-      'Missing Item & Delayed',
-      'Missing Item & Cancelled',
-      'Basket Not Packed',
-      'Drink Not Reported to Barista',
-    ];
-
-    const TREND_COLORS = [
-      '#FF5A00', '#410E0E', '#8B00FF', '#EA580C',
-      '#0284C7', '#16A34A', '#9333EA', '#D97706',
-      '#DC2626', '#0D9488', '#4F46E5', '#65A30D',
-    ];
-
-    // Live application state (starts completely empty)
     let isDashboardUnlocked = sessionStorage.getItem('tmart_sheraton_unlocked') === 'true';
+    let currentUploadedPhotoBase64 = '';
+    let dashboardData = [];
+    let sheetHeaders = [];
+    let numericKpiKeys = [];
+    let selectedKpisForChart = [];
     let selectedDateFilter = 'ALL';
     let chartFromDateIdx = 0;
     let chartToDateIdx = 0;
-    let dynamicKpiCols = []; // [{ key, label, isPercent, isSum, hasDecimals, color }]
-    let dashboardData = [];  // [{ date, values: { [colKey]: number|null } }]
-    let sheetIssues = [];    // Synced directly from the 'issue' tab in Google Sheet
-    let selectedMetrics = new Set();
-    let trendChart = null;
-    let currentUploadedPhotoBase64 = '';
+    let kpiTrendChartInstance = null;
+    let sheetIssues = [];
 
-    // =========================================================================
-    // APPS SCRIPT API MODAL & 2-TIER AUTOMATIC FETCHING (JSON + JSONP)
-    // =========================================================================
+    const CHART_COLORS = ['#FF5A00', '#410E0E', '#00A859', '#0066CC', '#D97706', '#7C3AED', '#DC2626', '#0891B2'];
+
     function getSavedSheetInput() {
-      const saved = (localStorage.getItem(SHEET_URL_KEY) || '').trim();
-      // Always prefer the permanent default URL unless the user saved a valid Apps Script URL
-      if (!saved || saved.includes('macros/talabat.com')) {
-        return DEFAULT_GAS_API_URL;
+      const saved = localStorage.getItem(SHEET_URL_KEY);
+      if (saved && saved.includes('script.google.com/macros/s/') && saved.endsWith('/exec')) {
+        return saved;
       }
-      return saved;
+      return DEFAULT_GAS_API_URL;
     }
 
-    // Convert Apps Script JSON payload { headers: [...], rows: [{ col: val }] } into matrix
-    function normalizeApiPayload(payload) {
-      if (!payload || typeof payload !== 'object') return null;
-      if (payload.error) throw new Error(String(payload.error));
-
-      const headers = Array.isArray(payload.headers) ? payload.headers : [];
-      const rows = Array.isArray(payload.rows) ? payload.rows : [];
-
-      if (rows.length > 0 && !headers.length && typeof rows[0] === 'object' && !Array.isArray(rows[0])) {
-        const inferredHeaders = Object.keys(rows[0]);
-        return [
-          inferredHeaders,
-          ...rows.map((row) => inferredHeaders.map((h) => (row[h] !== undefined && row[h] !== null ? row[h] : ''))),
-        ];
-      }
-
-      if (headers.length > 0 && rows.length > 0) {
-        const matrixRows = rows.map((row) =>
-          Array.isArray(row)
-            ? row
-            : headers.map((h) => (row[h] !== undefined && row[h] !== null ? row[h] : ''))
-        );
-        return [headers, ...matrixRows];
-      }
-
-      return null;
-    }
-
-    // Robust CSV parser
-    function parseCSV(text) {
-      const rows = [];
-      let currentRow = [];
-      let currentVal = '';
-      let insideQuotes = false;
-
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const next = text[i + 1];
-
-        if (ch === '"') {
-          if (insideQuotes && next === '"') {
-            currentVal += '"';
-            i++;
-          } else {
-            insideQuotes = !insideQuotes;
-          }
-        } else if (ch === ',' && !insideQuotes) {
-          currentRow.push(currentVal.trim());
-          currentVal = '';
-        } else if ((ch === '\n' || ch === '\r') && !insideQuotes) {
-          if (ch === '\r' && next === '\n') i++;
-          currentRow.push(currentVal.trim());
-          if (currentRow.some((c) => c !== '')) rows.push(currentRow);
-          currentRow = [];
-          currentVal = '';
-        } else {
-          currentVal += ch;
-        }
-      }
-      if (currentVal !== '' || currentRow.length > 0) {
-        currentRow.push(currentVal.trim());
-        if (currentRow.some((c) => c !== '')) rows.push(currentRow);
-      }
-      return rows;
-    }
-
-    // =========================================================================
-    // HELPER & STORAGE FUNCTIONS
-    // =========================================================================
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/'/g, '&#039;');
     }
 
     function showToast(type, message) {
       const toast = document.getElementById('globalToast');
       if (!toast) return;
       const styles = {
-        success: 'bg-emerald-50 border-emerald-300 text-emerald-900',
-        error: 'bg-red-50 border-red-300 text-red-900',
-        info: 'bg-white border-brand-border text-brand-maroon',
+        success: 'bg-green-50 border-green-300 text-green-800',
+        error: 'bg-red-50 border-red-300 text-red-800',
+        info: 'bg-brand-cream border-brand-maroon/20 text-brand-maroon',
       };
-      toast.className = `fixed top-20 right-4 z-50 max-w-sm rounded-xl shadow-lg border px-4 py-3 text-[13px] font-bold animate-fade-slide ${styles[type] || styles.info}`;
+      toast.className = `fixed top-20 right-4 z-50 max-w-sm rounded-xl shadow-lg border px-4 py-3 text-[13px] font-medium animate-fade-slide ${styles[type] || styles.info}`;
       toast.textContent = message;
       toast.classList.remove('hidden');
       clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => toast.classList.add('hidden'), 3500);
+      toast._timer = setTimeout(() => toast.classList.add('hidden'), 4000);
     }
 
-    function getIssues() {
-      // If issues were fetched from the Google Sheet 'issue' tab, merge/show them
-      if (sheetIssues.length > 0) {
-        return sheetIssues;
-      }
-      try {
-        return JSON.parse(localStorage.getItem(ISSUES_STORAGE_KEY) || '[]');
-      } catch {
-        return [];
-      }
-    }
-
-    function applySheetIssues(payload) {
-      if (!payload || !Array.isArray(payload.issues)) return;
-      sheetIssues = payload.issues.map((i) => ({
-        id: i.id || ('ISS-' + Date.now()),
-        orderId: i.orderId || '',
-        riderName: i.riderName || '',
-        issueType: i.issueType || '',
-        notes: i.notes || '',
-        status: i.status || 'Open',
-        photo: i.hasPhoto ? 'SHEET_PHOTO' : '',
-        timestamp: i.timestamp || new Date().toISOString(),
-      }));
-      updateIssueCounts();
-      renderRecentIssues();
-      renderIssuesDashboard();
-    }
-
-    function saveIssues(issues) {
-      localStorage.setItem(ISSUES_STORAGE_KEY, JSON.stringify(issues));
+    function setSheetStatus(state, text) {
+      const dot = document.getElementById('statusDot');
+      const label = document.getElementById('statusText');
+      if (!dot || !label) return;
+      dot.className = 'w-2.5 h-2.5 rounded-full ' + (
+        state === 'live' ? 'bg-green-500' :
+        state === 'loading' ? 'bg-amber-500 animate-pulse' :
+        state === 'error' ? 'bg-red-500' : 'bg-[#9A9086]'
+      );
+      label.textContent = text;
     }
 
     function getSavedRiders() {
@@ -850,146 +745,188 @@
     }
 
     function renderRiderDatalist() {
-      const dl = document.getElementById('riderNamesList');
-      if (!dl) return;
-      dl.innerHTML = getSavedRiders()
-        .map((name) => `<option value="${escapeHtml(name)}"></option>`)
-        .join('');
+      const datalist = document.getElementById('riderNamesList');
+      if (!datalist) return;
+      const riders = getSavedRiders();
+      datalist.innerHTML = riders.map((r) => `<option value="${escapeHtml(r)}"></option>`).join('');
     }
 
-    function formatDateShort(isoOrStr) {
-      if (!isoOrStr) return '';
-      const d = new Date(isoOrStr);
-      if (isNaN(d.getTime())) return String(isoOrStr).trim();
-      return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
+    function getIssues() {
+      if (sheetIssues && sheetIssues.length > 0) return sheetIssues;
+      try {
+        return JSON.parse(localStorage.getItem(ISSUES_STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveIssues(list) {
+      localStorage.setItem(ISSUES_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function formatDateShort(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
     }
 
     function updateIssueCounts() {
       const count = getIssues().length;
-      const pill = document.getElementById('navIssueCountPill');
-      const lbl = document.getElementById('recentCountLabel');
-      if (pill) pill.textContent = count;
-      if (lbl) lbl.textContent = count;
+      const navPill = document.getElementById('navIssueCountPill');
+      const recentLbl = document.getElementById('recentCountLabel');
+      if (navPill) navPill.textContent = String(count);
+      if (recentLbl) recentLbl.textContent = String(count);
     }
 
     function renderRecentIssues() {
       const container = document.getElementById('recentIssuesList');
       if (!container) return;
-      const issues = getIssues().slice(0, 8);
+      const issues = getIssues().slice(0, 10);
       if (!issues.length) {
-        container.innerHTML = `<div class="text-center text-[12.5px] text-[#8B7D74] py-6">No issues logged yet.</div>`;
+        container.innerHTML = `<div class="text-center py-6 text-[13px] text-[#8B7D74]">No issues logged yet.</div>`;
         return;
       }
-      container.innerHTML = issues
-        .map(
-          (i) => `
-          <div class="p-3 rounded-xl border border-brand-border/70 bg-brand-cream/40">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-extrabold text-[13px] text-brand-maroon">#${escapeHtml(i.orderId)}</span>
-              <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-brand-orange/15 text-brand-orange">${escapeHtml(i.issueType)}</span>
+      container.innerHTML = issues.map((iss) => `
+        <div class="p-3 rounded-xl border border-brand-border bg-brand-cream/40 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-[13px] text-brand-maroon">#${escapeHtml(iss.orderId)}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${iss.status === 'Resolved' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-brand-orange'}">${escapeHtml(iss.status || 'Open')}</span>
             </div>
-            <div class="text-[11.5px] text-[#6E5E56] mt-1">
-              ${escapeHtml(i.riderName || '—')} · ${escapeHtml(new Date(i.timestamp).toLocaleString())}
-            </div>
-          </div>`
-        )
-        .join('');
+            <div class="text-[12px] font-semibold text-[#6E5E56] truncate">${escapeHtml(iss.issueType)} · ${escapeHtml(iss.riderName || '—')}</div>
+            <div class="text-[11px] text-[#9A9086]">${formatDateShort(iss.timestamp)}</div>
+          </div>
+        </div>
+      `).join('');
     }
 
-    function setSheetStatus(state, text) {
-      const dot = document.getElementById('statusDot');
-      const txt = document.getElementById('statusText');
-      if (txt) txt.textContent = text;
-      if (!dot) return;
-      const colors = {
-        ok: 'bg-emerald-500',
-        loading: 'bg-amber-400 animate-pulse',
-        error: 'bg-red-500',
-        idle: 'bg-[#9A9086]',
-      };
-      dot.className = `w-2.5 h-2.5 rounded-full ${colors[state] || colors.idle}`;
+    // =========================================================================
+    // CSV PARSER & MATRIX DATA LOADER
+    // =========================================================================
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') {
+          cell += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          row.push(cell.trim());
+          cell = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cell.trim());
+          if (row.some((c) => c !== '')) rows.push(row);
+          row = [];
+          cell = '';
+        } else {
+          cell += ch;
+        }
+      }
+      row.push(cell.trim());
+      if (row.some((c) => c !== '')) rows.push(row);
+      return rows;
+    }
+
+    function parseNumericValue(val) {
+      if (val === null || val === undefined || val === '') return NaN;
+      const cleaned = String(val).replace(/[%,$EGP\s,]/gi, '');
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? NaN : num;
     }
 
     function applyMatrixData(matrix, sourceLabel) {
-      if (!Array.isArray(matrix) || matrix.length < 2) return false;
-      const headers = matrix[0].map((h) => String(h || '').trim());
-      const bodyRows = matrix.slice(1).filter((r) => r.some((c) => String(c || '').trim() !== ''));
-      if (!headers.length || !bodyRows.length) return false;
-
-      let dateIdx = headers.findIndex((h) => /date|day/i.test(h));
-      if (dateIdx === -1) dateIdx = 0;
-
-      const numericCols = [];
-      headers.forEach((h, idx) => {
-        if (idx === dateIdx || !h) return;
-        let numCount = 0;
-        let hasPercent = false;
-        let hasDecimals = false;
-        bodyRows.forEach((r) => {
-          const raw = String(r[idx] ?? '').trim();
-          if (!raw) return;
-          if (raw.includes('%')) hasPercent = true;
-          const cleaned = raw.replace(/[,%$\s]/g, '');
-          const n = parseFloat(cleaned);
-          if (!isNaN(n) && /^-?\d+(\.\d+)?$/.test(cleaned)) {
-            numCount++;
-            if (cleaned.includes('.')) hasDecimals = true;
-          }
+      if (!matrix || matrix.length < 2) return false;
+      const headers = matrix[0].map((h) => String(h || '').trim()).filter(Boolean);
+      if (!headers.length) return false;
+      const rows = matrix.slice(1).map((r) => {
+        const obj = {};
+        headers.forEach((h, i) => {
+          obj[h] = r[i] !== undefined ? r[i] : '';
         });
-        if (numCount > 0) {
-          numericCols.push({
-            idx,
-            key: `col_${idx}`,
-            label: h,
-            isPercent: hasPercent || /%|rate|ratio|sla|ach/i.test(h),
-            isSum: /order|count|total|volume|qty|items/i.test(h) && !hasPercent,
-            hasDecimals,
-            color: TREND_COLORS[numericCols.length % TREND_COLORS.length],
-          });
+        return obj;
+      });
+      return applyObjectsData(headers, rows, sourceLabel);
+    }
+
+    function applyObjectsData(headers, rows, sourceLabel) {
+      if (!headers || !headers.length || !rows || !rows.length) return false;
+      sheetHeaders = headers;
+      dashboardData = rows;
+
+      // Detect numeric KPI columns (exclude date/day columns)
+      numericKpiKeys = headers.filter((h) => {
+        if (/date|day|month|year|time/i.test(h)) return false;
+        let numericCount = 0;
+        for (const r of rows) {
+          if (!isNaN(parseNumericValue(r[h]))) numericCount++;
         }
+        return numericCount > 0;
       });
 
-      if (!numericCols.length) return false;
-
-      dynamicKpiCols = numericCols;
-      dashboardData = bodyRows.map((r) => {
-        const values = {};
-        numericCols.forEach((col) => {
-          const cleaned = String(r[col.idx] ?? '').replace(/[,%$\s]/g, '');
-          const n = parseFloat(cleaned);
-          values[col.key] = isNaN(n) ? null : n;
-        });
-        return {
-          date: String(r[dateIdx] ?? '').trim(),
-          values,
-        };
-      });
-
-      if (!selectedMetrics.size || !dynamicKpiCols.some((c) => selectedMetrics.has(c.key))) {
-        selectedMetrics = new Set([dynamicKpiCols[0].key]);
+      if (!selectedKpisForChart.length && numericKpiKeys.length) {
+        selectedKpisForChart = [numericKpiKeys[0]];
+      } else {
+        selectedKpisForChart = selectedKpisForChart.filter((k) => numericKpiKeys.includes(k));
+        if (!selectedKpisForChart.length && numericKpiKeys.length) {
+          selectedKpisForChart = [numericKpiKeys[0]];
+        }
       }
 
-      setSheetStatus('ok', sourceLabel || 'Live Connected');
-      populateDateFilterDropdown();
-      populateChartRangeDropdowns();
-      renderKPISelectMenu();
+      // Populate date dropdowns
+      const dateCol = headers.find((h) => /date|day/i.test(h)) || headers[0];
+      const dateFilter = document.getElementById('dashboardDateFilter');
+      const fromSel = document.getElementById('chartFromDate');
+      const toSel = document.getElementById('chartToDate');
+
+      const uniqueDates = [...new Set(rows.map((r) => String(r[dateCol] || '')).filter(Boolean))];
+      if (dateFilter) {
+        dateFilter.innerHTML = `<option value="ALL">All Dates</option>` +
+          uniqueDates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      }
+      if (fromSel && toSel) {
+        fromSel.innerHTML = rows.map((r, i) => `<option value="${i}">${escapeHtml(r[dateCol] || `Row ${i + 1}`)}</option>`).join('');
+        toSel.innerHTML = rows.map((r, i) => `<option value="${i}">${escapeHtml(r[dateCol] || `Row ${i + 1}`)}</option>`).join('');
+        chartFromDateIdx = 0;
+        chartToDateIdx = Math.max(0, rows.length - 1);
+        fromSel.value = '0';
+        toSel.value = String(chartToDateIdx);
+      }
+
+      renderKpiSelectorMenu();
       renderKPIs();
       renderTrendChart();
+      setSheetStatus('live', `Live Connected (${sourceLabel})`);
       return true;
     }
 
+    // =========================================================================
+    // 2-TIER LIVE APPS SCRIPT FETCHER (DIRECT FETCH -> CORS-FREE JSONP)
+    // =========================================================================
     function fetchGasJsonp(url) {
       return new Promise((resolve, reject) => {
         const cbName = '__tmartGasCallback_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
         const script = document.createElement('script');
         const timeout = setTimeout(() => {
           cleanup();
-          reject(new Error('JSONP request timed out'));
+          reject(new Error('JSONP timeout'));
         }, 12000);
 
         function cleanup() {
           clearTimeout(timeout);
-          try { delete window[cbName]; } catch {}
+          delete window[cbName];
           if (script.parentNode) script.parentNode.removeChild(script);
         }
 
@@ -997,281 +934,219 @@
           cleanup();
           resolve(data);
         };
+
         script.onerror = () => {
           cleanup();
-          reject(new Error('JSONP script load error'));
+          reject(new Error('JSONP load failed'));
         };
+
         const sep = url.includes('?') ? '&' : '?';
-        script.src = `${url}${sep}callback=${cbName}&_t=${Date.now()}`;
+        script.src = `${url}${sep}callback=${cbName}`;
         document.body.appendChild(script);
       });
     }
 
-    async function fetchSheetWithTwoTiers(url) {
-      const trimmed = (url || '').trim();
-      const icon = document.getElementById('refreshIcon');
-      if (!trimmed) {
-        setSheetStatus('error', 'No API URL configured');
-        return;
+    function applyGasPayload(payload, sourceLabel) {
+      if (payload && Array.isArray(payload.issues)) {
+        sheetIssues = payload.issues.map((iss) => ({
+          ...iss,
+          photo: iss.hasPhoto ? 'SHEET_PHOTO' : '',
+        }));
+        updateIssueCounts();
+        renderRecentIssues();
+        renderIssuesDashboard();
       }
-      if (icon) icon.classList.add('animate-spin');
-      setSheetStatus('loading', 'Syncing live sheet data...');
-      try {
-        // Tier 1: Direct fetch(savedUrl) parsing JSON { headers: [...], rows: [...], issues: [...] }
-        try {
-          const res = await fetch(trimmed, { cache: 'no-store' });
-          if (res.ok) {
-            const payload = await res.json();
-            applySheetIssues(payload);
-            const matrix = normalizeApiPayload(payload);
-            if (matrix && applyMatrixData(matrix, 'Live Connected (Apps Script)')) {
-              showToast('success', `Synced ${dashboardData.length} KPI rows & ${sheetIssues.length} issues.`);
-              return;
-            }
-          }
-        } catch (e) {
-          console.warn('Tier 1 (direct JSON fetch) failed, falling back to JSONP:', e);
-        }
+      if (payload && Array.isArray(payload.headers) && Array.isArray(payload.rows)) {
+        return applyObjectsData(payload.headers, payload.rows, sourceLabel);
+      }
+      return false;
+    }
 
+    async function fetchSheetWithTwoTiers(url) {
+      const targetUrl = (url || DEFAULT_GAS_API_URL).trim();
+      const refreshIcon = document.getElementById('refreshIcon');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+      setSheetStatus('loading', 'Syncing live sheet...');
+
+      try {
+        // Tier 1: Direct fetch JSON
+        const res = await fetch(targetUrl);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (applyGasPayload(data, 'Apps Script')) {
+          showToast('success', 'Live KPIs & Issues synced!');
+          return;
+        }
+        throw new Error('Empty payload');
+      } catch (err) {
         // Tier 2: CORS-free JSONP fallback
         try {
-          const payload = await fetchGasJsonp(trimmed);
-          applySheetIssues(payload);
-          const matrix = normalizeApiPayload(payload);
-          if (matrix && applyMatrixData(matrix, 'Live Connected (Apps Script)')) {
-            showToast('success', `Synced ${dashboardData.length} KPI rows & ${sheetIssues.length} issues.`);
+          const data = await fetchGasJsonp(targetUrl);
+          if (applyGasPayload(data, 'Apps Script JSONP')) {
+            showToast('success', 'Live KPIs & Issues synced!');
             return;
           }
-        } catch (e) {
-          console.warn('Tier 2 (JSONP fallback) failed:', e);
+          throw new Error('Invalid JSONP payload');
+        } catch (err2) {
+          setSheetStatus('error', 'Could not reach Apps Script API');
+          showToast('error', 'Failed to reach Apps Script API. Check Deployment access (Anyone).');
         }
-
-        // Both tiers failed
-        dashboardData = [];
-        dynamicKpiCols = [];
-        selectedMetrics.clear();
-        setSheetStatus('error', 'Unable to connect — check Deploy (Anyone)');
-        populateDateFilterDropdown();
-        populateChartRangeDropdowns();
-        renderKPISelectMenu();
-        renderKPIs();
-        renderTrendChart();
-        showToast('error', 'Failed to reach Apps Script API. Check Deployment access (Anyone).');
       } finally {
-        if (icon) icon.classList.remove('animate-spin');
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
       }
     }
 
     // =========================================================================
-    // RENDER: DATE DROPDOWNS, KPI CARDS, TREND CHART & ISSUES TABLE
+    // KPI CARDS, TREND CHART & LOGGED ISSUES DASHBOARD RENDERERS
     // =========================================================================
-    function populateDateFilterDropdown() {
-      const sel = document.getElementById('dashboardDateFilter');
-      if (!sel) return;
-      const datesSet = new Set();
-      dashboardData.forEach((r) => {
-        if (r.date) datesSet.add(r.date);
-      });
-      getIssues().forEach((i) => {
-        const d = formatDateShort(i.timestamp);
-        if (d) datesSet.add(d);
-      });
-      const prev = sel.value || 'ALL';
-      sel.innerHTML =
-        `<option value="ALL">All Dates</option>` +
-        Array.from(datesSet)
-          .map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`)
-          .join('');
-      if (Array.from(datesSet).includes(prev)) {
-        sel.value = prev;
-        selectedDateFilter = prev;
-      } else {
-        sel.value = 'ALL';
-        selectedDateFilter = 'ALL';
-      }
-    }
+    function renderKPIs() {
+      const grid = document.getElementById('kpiGrid');
+      if (!grid) return;
 
-    function populateChartRangeDropdowns() {
-      const fromSel = document.getElementById('chartFromDate');
-      const toSel = document.getElementById('chartToDate');
-      if (!fromSel || !toSel) return;
-      if (!dashboardData.length) {
-        fromSel.innerHTML = `<option value="0">—</option>`;
-        toSel.innerHTML = `<option value="0">—</option>`;
-        chartFromDateIdx = 0;
-        chartToDateIdx = 0;
+      if (!dashboardData.length || !numericKpiKeys.length) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-brand-border/60 p-6 text-center shadow-sm">
+            <div class="text-[14px] font-extrabold text-brand-maroon">No live sheet data loaded</div>
+            <p class="text-[12px] text-[#7D6E66] mt-1">Zero fake or placeholder KPIs are shown. Click <strong>Connect API URL</strong> or <strong>Paste / Upload CSV</strong>.</p>
+          </div>
+        `;
         return;
       }
-      const opts = dashboardData
-        .map((r, idx) => `<option value="${idx}">${escapeHtml(r.date)}</option>`)
-        .join('');
-      fromSel.innerHTML = opts;
-      toSel.innerHTML = opts;
-      chartFromDateIdx = 0;
-      chartToDateIdx = dashboardData.length - 1;
-      fromSel.value = '0';
-      toSel.value = String(chartToDateIdx);
+
+      const dateCol = sheetHeaders.find((h) => /date|day/i.test(h)) || sheetHeaders[0];
+      const filteredRows = selectedDateFilter === 'ALL'
+        ? dashboardData
+        : dashboardData.filter((r) => String(r[dateCol]) === selectedDateFilter);
+
+      grid.innerHTML = numericKpiKeys.map((key, idx) => {
+        const vals = filteredRows.map((r) => parseNumericValue(r[key])).filter((v) => !isNaN(v));
+        const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+        const isPercent = filteredRows.some((r) => String(r[key] || '').includes('%'));
+        const formatted = vals.length
+          ? (isPercent ? avg.toFixed(1) + '%' : Number.isInteger(avg) ? String(avg) : avg.toFixed(2))
+          : '—';
+
+        const isFirst = idx === 0;
+        return `
+          <div class="${isFirst ? 'bg-brand-orange text-white shadow-md' : 'bg-white text-brand-maroon border border-brand-border/60 shadow-sm'} rounded-2xl p-4 flex flex-col justify-between">
+            <div class="text-[11.5px] font-bold ${isFirst ? 'text-white/90' : 'text-[#7D6E66]'} truncate" title="${escapeHtml(key)}">${escapeHtml(key)}</div>
+            <div class="text-[22px] sm:text-[24px] font-extrabold mt-1.5 leading-none">${formatted}</div>
+            <div class="text-[10.5px] font-semibold mt-1.5 ${isFirst ? 'text-white/75' : 'text-[#9A9086]'}">${selectedDateFilter === 'ALL' ? `Avg (${vals.length} days)` : escapeHtml(selectedDateFilter)}</div>
+          </div>
+        `;
+      }).join('');
     }
 
-    function renderKPISelectMenu() {
+    function renderKpiSelectorMenu() {
       const menu = document.getElementById('kpiSelectMenu');
       const label = document.getElementById('kpiSelectLabel');
       if (!menu || !label) return;
-      label.textContent = `${selectedMetrics.size} KPI${selectedMetrics.size === 1 ? '' : 's'} selected`;
-      if (!dynamicKpiCols.length) {
-        menu.innerHTML = `<div class="text-[12px] text-[#8B7D74] p-2 text-center">No KPI columns loaded</div>`;
-        return;
-      }
-      menu.innerHTML = dynamicKpiCols
-        .map((col) => {
-          const checked = selectedMetrics.has(col.key) ? 'checked' : '';
-          return `
-            <label class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-brand-beige/60 cursor-pointer text-[12.5px] font-semibold text-brand-maroon">
-              <input type="checkbox" data-kpi-key="${escapeHtml(col.key)}" ${checked} class="accent-brand-orange w-4 h-4 rounded cursor-pointer" />
-              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${col.color}"></span>
-              <span class="truncate">${escapeHtml(col.label)}</span>
-            </label>`;
-        })
-        .join('');
+      label.textContent = `${selectedKpisForChart.length} KPI${selectedKpisForChart.length === 1 ? '' : 's'} selected`;
+      menu.innerHTML = numericKpiKeys.map((k) => {
+        const checked = selectedKpisForChart.includes(k);
+        return `
+          <label class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-brand-cream cursor-pointer text-[12.5px] font-semibold text-brand-maroon">
+            <input type="checkbox" class="accent-brand-orange w-4 h-4 rounded" value="${escapeHtml(k)}" ${checked ? 'checked' : ''} />
+            <span class="truncate">${escapeHtml(k)}</span>
+          </label>
+        `;
+      }).join('');
 
       menu.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
-        cb.addEventListener('change', (e) => {
-          const key = e.target.getAttribute('data-kpi-key');
-          if (e.target.checked) selectedMetrics.add(key);
-          else selectedMetrics.delete(key);
-          label.textContent = `${selectedMetrics.size} KPI${selectedMetrics.size === 1 ? '' : 's'} selected`;
+        cb.addEventListener('change', () => {
+          const val = cb.value;
+          if (cb.checked) {
+            if (!selectedKpisForChart.includes(val)) selectedKpisForChart.push(val);
+          } else {
+            selectedKpisForChart = selectedKpisForChart.filter((x) => x !== val);
+          }
+          label.textContent = `${selectedKpisForChart.length} KPI${selectedKpisForChart.length === 1 ? '' : 's'} selected`;
           renderTrendChart();
         });
       });
     }
 
-    function renderKPIs() {
-      const grid = document.getElementById('kpiGrid');
-      if (!grid) return;
-      if (!dashboardData.length || !dynamicKpiCols.length) {
-        grid.innerHTML = `
-          <div class="col-span-full bg-white rounded-2xl border border-brand-border/70 p-6 text-center">
-            <div class="text-[14px] font-extrabold text-brand-maroon">No live sheet data loaded</div>
-            <div class="text-[12px] text-[#7D6E66] mt-1">Click <strong>Refresh Data</strong> or <strong>Paste / Upload CSV</strong>. Zero fake KPIs are shown.</div>
-          </div>`;
-        return;
-      }
-
-      const rows =
-        selectedDateFilter === 'ALL'
-          ? dashboardData
-          : dashboardData.filter((r) => r.date === selectedDateFilter);
-
-      grid.innerHTML = dynamicKpiCols
-        .map((col, idx) => {
-          const nums = rows
-            .map((r) => r.values[col.key])
-            .filter((v) => v !== null && v !== undefined && !isNaN(v));
-          let displayVal = '—';
-          if (nums.length) {
-            const agg = col.isSum
-              ? nums.reduce((a, b) => a + b, 0)
-              : nums.reduce((a, b) => a + b, 0) / nums.length;
-            const formatted = col.hasDecimals || !col.isSum ? agg.toFixed(1) : Math.round(agg).toLocaleString();
-            displayVal = col.isPercent ? `${formatted}%` : formatted;
-          }
-          const isFirst = idx === 0;
-          return `
-            <div class="${isFirst ? 'bg-brand-orange text-white' : 'bg-white text-brand-maroon border border-brand-border/60'} rounded-2xl p-4 shadow-sm flex flex-col justify-between min-h-[96px]">
-              <div class="text-[11px] font-bold uppercase tracking-wide ${isFirst ? 'text-white/90' : 'text-[#7D6E66]'} line-clamp-2">${escapeHtml(col.label)}</div>
-              <div class="text-[22px] sm:text-[24px] font-extrabold mt-2 leading-none">${escapeHtml(displayVal)}</div>
-            </div>`;
-        })
-        .join('');
-    }
-
     function renderTrendChart() {
       const canvas = document.getElementById('kpiTrendChart');
-      const legendEl = document.getElementById('chartLegend');
-      const noteEl = document.getElementById('chartHighlightNote');
+      const legend = document.getElementById('chartLegend');
+      const note = document.getElementById('chartHighlightNote');
       if (!canvas) return;
-      if (trendChart) {
-        trendChart.destroy();
-        trendChart = null;
+
+      if (kpiTrendChartInstance) {
+        kpiTrendChartInstance.destroy();
+        kpiTrendChartInstance = null;
       }
 
-      if (!dashboardData.length || !selectedMetrics.size) {
-        if (legendEl) legendEl.innerHTML = '';
-        if (noteEl) noteEl.classList.add('hidden');
+      if (!dashboardData.length || !selectedKpisForChart.length) {
+        if (legend) legend.innerHTML = '';
+        if (note) note.classList.add('hidden');
         return;
       }
 
       const start = Math.min(chartFromDateIdx, chartToDateIdx);
       const end = Math.max(chartFromDateIdx, chartToDateIdx);
       const sliced = dashboardData.slice(start, end + 1);
-      const labels = sliced.map((r) => r.date);
+      const dateCol = sheetHeaders.find((h) => /date|day/i.test(h)) || sheetHeaders[0];
+      const labels = sliced.map((r) => String(r[dateCol] || ''));
 
-      if (noteEl) {
+      if (note) {
         if (selectedDateFilter !== 'ALL') {
-          noteEl.textContent = `· Highlighting ${selectedDateFilter}`;
-          noteEl.classList.remove('hidden');
+          note.textContent = `· Highlighting ${selectedDateFilter}`;
+          note.classList.remove('hidden');
         } else {
-          noteEl.classList.add('hidden');
+          note.classList.add('hidden');
         }
       }
 
-      const datasets = dynamicKpiCols
-        .filter((col) => selectedMetrics.has(col.key))
-        .map((col) => ({
-          label: col.label,
-          data: sliced.map((r) => r.values[col.key]),
-          borderColor: col.color,
-          backgroundColor: col.color,
+      const datasets = selectedKpisForChart.map((kpi, idx) => {
+        const color = CHART_COLORS[idx % CHART_COLORS.length];
+        return {
+          label: kpi,
+          data: sliced.map((r) => {
+            const v = parseNumericValue(r[kpi]);
+            return isNaN(v) ? null : v;
+          }),
+          borderColor: color,
+          backgroundColor: color,
           borderWidth: 2.5,
+          borderDash: idx > 0 ? [5, 4] : [],
           tension: 0.25,
-          spanGaps: true,
-          pointRadius: sliced.map((r) =>
-            selectedDateFilter !== 'ALL' && r.date === selectedDateFilter ? 8 : 3.5
-          ),
-          pointHoverRadius: 7,
-          pointBorderColor: '#FFFFFF',
-          pointBorderWidth: 1.5,
-        }));
+          pointRadius: labels.map((l) => (selectedDateFilter !== 'ALL' && l === selectedDateFilter ? 7 : 3)),
+          pointHoverRadius: 6,
+          fill: false,
+        };
+      });
 
-      trendChart = new Chart(canvas.getContext('2d'), {
+      kpiTrendChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'line',
         data: { labels, datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: { display: false },
-            tooltip: {
-              backgroundColor: '#410E0E',
-              titleFont: { weight: 'bold' },
-              padding: 10,
-              cornerRadius: 10,
-            },
+            tooltip: { mode: 'index', intersect: false },
           },
           scales: {
             x: {
               grid: { display: false },
-              ticks: { color: '#410E0E', font: { size: 11, weight: '600' } },
+              ticks: { color: '#410E0E', font: { size: 11, weight: '600' }, maxRotation: 45 },
             },
             y: {
-              grid: { color: '#EFE6DA' },
-              ticks: { color: '#410E0E', font: { size: 11, weight: '600' } },
+              grid: { color: '#F1E6D8' },
+              ticks: { color: '#7D6E66', font: { size: 11 } },
             },
           },
         },
       });
 
-      if (legendEl) {
-        legendEl.innerHTML = datasets
-          .map(
-            (ds) => `
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-3 h-3 rounded-full inline-block" style="background:${ds.borderColor}"></span>
-              <span>${escapeHtml(ds.label)}</span>
-            </span>`
-          )
-          .join('');
+      if (legend) {
+        legend.innerHTML = datasets.map((ds) => `
+          <div class="inline-flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full" style="background:${ds.borderColor}"></span>
+            <span>${escapeHtml(ds.label)}</span>
+          </div>
+        `).join('');
       }
     }
 
@@ -1281,84 +1156,339 @@
       if (!tbody || !pills) return;
 
       const allIssues = getIssues();
-      const searchVal = (document.getElementById('searchIssuesInput')?.value || '').trim().toLowerCase();
+      const search = (document.getElementById('searchIssuesInput')?.value || '').trim().toLowerCase();
       const typeFilter = document.getElementById('filterIssueType')?.value || 'ALL';
 
-      const filtered = allIssues.filter((i) => {
-        if (selectedDateFilter !== 'ALL' && formatDateShort(i.timestamp) !== selectedDateFilter) return false;
-        if (typeFilter !== 'ALL' && i.issueType !== typeFilter) return false;
-        if (searchVal) {
-          const hay = `${i.orderId} ${i.riderName || ''} ${i.notes || ''}`.toLowerCase();
-          if (!hay.includes(searchVal)) return false;
+      const filtered = allIssues.filter((iss) => {
+        if (typeFilter !== 'ALL' && iss.issueType !== typeFilter) return false;
+        if (search) {
+          const hay = `${iss.orderId} ${iss.riderName || ''} ${iss.issueType} ${iss.notes || ''}`.toLowerCase();
+          if (!hay.includes(search)) return false;
         }
         return true;
       });
 
-      const counts = { total: filtered.length };
-      ISSUE_TYPES.forEach((t) => {
-        counts[t] = filtered.filter((i) => i.issueType === t).length;
-      });
+      // Summary Pills
+      const openCount = allIssues.filter((i) => i.status !== 'Resolved').length;
+      const resolvedCount = allIssues.filter((i) => i.status === 'Resolved').length;
+      const missingCount = allIssues.filter((i) => String(i.issueType).includes('Missing Item')).length;
+      const basketCount = allIssues.filter((i) => i.issueType === 'Basket Not Packed').length;
 
       pills.innerHTML = `
-        <div class="bg-brand-maroon text-white rounded-xl p-3">
-          <div class="text-[10.5px] font-bold uppercase text-white/70">Total Issues</div>
-          <div class="text-[20px] font-extrabold mt-0.5">${counts.total}</div>
+        <div class="bg-brand-cream/70 border border-brand-border rounded-xl p-3">
+          <div class="text-[11px] font-bold text-[#7D6E66]">Total Issues</div>
+          <div class="text-[20px] font-extrabold text-brand-maroon">${allIssues.length}</div>
         </div>
-        ${ISSUE_TYPES.map(
-          (t) => `
-          <div class="bg-brand-cream border border-brand-border/70 rounded-xl p-3">
-            <div class="text-[10.5px] font-bold text-[#7D6E66] truncate">${escapeHtml(t)}</div>
-            <div class="text-[20px] font-extrabold text-brand-maroon mt-0.5">${counts[t]}</div>
-          </div>`
-        ).join('')}
+        <div class="bg-orange-50 border border-orange-200 rounded-xl p-3">
+          <div class="text-[11px] font-bold text-brand-orange">Open</div>
+          <div class="text-[20px] font-extrabold text-brand-orange">${openCount}</div>
+        </div>
+        <div class="bg-green-50 border border-green-200 rounded-xl p-3">
+          <div class="text-[11px] font-bold text-green-700">Resolved</div>
+          <div class="text-[20px] font-extrabold text-green-700">${resolvedCount}</div>
+        </div>
+        <div class="bg-white border border-brand-border rounded-xl p-3">
+          <div class="text-[11px] font-bold text-[#7D6E66]">Missing Item</div>
+          <div class="text-[20px] font-extrabold text-brand-maroon">${missingCount}</div>
+        </div>
+        <div class="bg-white border border-brand-border rounded-xl p-3">
+          <div class="text-[11px] font-bold text-[#7D6E66]">Basket Not Packed</div>
+          <div class="text-[20px] font-extrabold text-brand-maroon">${basketCount}</div>
+        </div>
       `;
 
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-[13px] text-[#8B7D74]">No matching issues found.</td></tr>`;
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-8 text-center text-[13px] text-[#8B7D74]">
+              No matching issues found.
+            </td>
+          </tr>
+        `;
         return;
       }
 
-      tbody.innerHTML = filtered
-        .map((i) => {
-          const photoCell = i.photo
-            ? `<img src="${i.photo}" alt="Photo" onclick="openPhotoModal('${i.photo}','${escapeHtml(i.orderId)}')" class="w-10 h-10 object-cover rounded-lg border border-brand-border cursor-pointer hover:scale-105 transition-transform" />`
-            : `<span class="text-[#9A9086] text-[11px]">—</span>`;
-          const statusBtnClass =
-            i.status === 'Resolved'
-              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-              : 'bg-amber-100 text-amber-800 border-amber-300';
-          return `
-            <tr class="hover:bg-brand-cream/40">
-              <td class="py-3 px-4 font-extrabold text-brand-maroon">#${escapeHtml(i.orderId)}</td>
-              <td class="py-3 px-4 font-semibold">${escapeHtml(i.riderName || '—')}</td>
-              <td class="py-3 px-4 font-bold text-brand-orange">${escapeHtml(i.issueType)}</td>
-              <td class="py-3 px-4 text-[12px] text-[#7D6E66]">${escapeHtml(new Date(i.timestamp).toLocaleString())}</td>
-              <td class="py-3 px-4">${photoCell}</td>
-              <td class="py-3 px-4 text-[12px] max-w-[180px] truncate">${escapeHtml(i.notes || '—')}</td>
-              <td class="py-3 px-4">
-                <button type="button" onclick="toggleIssueStatus('${escapeHtml(i.id)}')" class="px-2.5 py-1 rounded-full border text-[11px] font-bold cursor-pointer ${statusBtnClass}">${escapeHtml(i.status)}</button>
-              </td>
-              <td class="py-3 px-4 text-right">
-                <button type="button" onclick="deleteIssue('${escapeHtml(i.id)}')" class="text-red-600 hover:underline text-[12px] font-bold cursor-pointer">Delete</button>
-              </td>
-            </tr>`;
-        })
-        .join('');
+      tbody.innerHTML = filtered.map((iss) => {
+        const isResolved = iss.status === 'Resolved';
+        const hasPhoto = Boolean(iss.photo);
+        return `
+          <tr class="hover:bg-brand-cream/40 transition-colors">
+            <td class="py-3 px-4 font-extrabold text-brand-maroon">#${escapeHtml(iss.orderId)}</td>
+            <td class="py-3 px-4 font-semibold">${escapeHtml(iss.riderName || '—')}</td>
+            <td class="py-3 px-4">
+              <span class="inline-block bg-brand-beige/70 text-brand-maroon text-[11.5px] font-bold px-2.5 py-1 rounded-lg">
+                ${escapeHtml(iss.issueType)}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-[12px] text-[#7D6E66] whitespace-nowrap">${formatDateShort(iss.timestamp)}</td>
+            <td class="py-3 px-4">
+              ${hasPhoto
+                ? `<button type="button" onclick="openPhotoModal('${escapeHtml(iss.photo)}','${escapeHtml(iss.orderId)}')" class="text-[11.5px] font-bold text-brand-orange underline cursor-pointer">View Photo</button>`
+                : `<span class="text-[11.5px] text-[#9A9086]">—</span>`}
+            </td>
+            <td class="py-3 px-4 text-[12px] text-[#6E5E56] max-w-[180px] truncate" title="${escapeHtml(iss.notes || '')}">${escapeHtml(iss.notes || '—')}</td>
+            <td class="py-3 px-4">
+              <button type="button" onclick="toggleIssueStatus('${escapeHtml(iss.id)}')" class="text-[11.5px] font-bold px-2.5 py-1 rounded-full cursor-pointer ${isResolved ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-brand-orange'}">
+                ${isResolved ? 'Resolved' : 'Open'}
+              </button>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button type="button" onclick="deleteIssue('${escapeHtml(iss.id)}')" class="text-[12px] font-bold text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     window.toggleIssueStatus = function (id) {
-      const issues = getIssues().map((i) =>
-        i.id === id ? { ...i, status: i.status === 'Resolved' ? 'Open' : 'Resolved' } : i
-      );
-      saveIssues(issues);
-      renderIssuesDashboard();
+      const list = getIssues();
+      const idx = list.findIndex((x) => x.id === id);
+      if (idx !== -1) {
+        list[idx].status = list[idx].status === 'Resolved' ? 'Open' : 'Resolved';
+        if (sheetIssues.length) sheetIssues = list;
+        saveIssues(list);
+        renderIssuesDashboard();
+        renderRecentIssues();
+      }
     };
 
     window.deleteIssue = function (id) {
-      saveIssues(getIssues().filter((i) => i.id !== id));
+      const list = getIssues().filter((x) => x.id !== id);
+      if (sheetIssues.length) sheetIssues = list;
+      saveIssues(list);
       updateIssueCounts();
       renderIssuesDashboard();
+      renderRecentIssues();
+      showToast('info', 'Issue removed.');
     };
+
+    // =========================================================================
+    // EVENT LISTENERS FOR NAVIGATION, PIN GATE, ISSUE FORM & PHOTO UPLOAD
+    // =========================================================================
+    const navFormBtn = document.getElementById('navFormBtn');
+    const navDashboardBtn = document.getElementById('navDashboardBtn');
+    const sectionForm = document.getElementById('sectionForm');
+    const sectionPinGate = document.getElementById('sectionPinGate');
+    const sectionDashboard = document.getElementById('sectionDashboard');
+
+    function showSection(section) {
+      sectionForm.classList.add('hidden');
+      sectionPinGate.classList.add('hidden');
+      sectionDashboard.classList.add('hidden');
+
+      navFormBtn.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 text-white/80 hover:text-white cursor-pointer';
+      navDashboardBtn.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 text-white/80 hover:text-white cursor-pointer flex items-center gap-2';
+
+      if (section === 'form') {
+        sectionForm.classList.remove('hidden');
+        navFormBtn.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 bg-brand-orange text-white shadow-sm cursor-pointer';
+      } else if (section === 'pin') {
+        sectionPinGate.classList.remove('hidden');
+        navDashboardBtn.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 bg-brand-orange text-white shadow-sm cursor-pointer flex items-center gap-2';
+        document.getElementById('dashboardPinInput')?.focus();
+      } else if (section === 'dashboard') {
+        sectionDashboard.classList.remove('hidden');
+        navDashboardBtn.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 bg-brand-orange text-white shadow-sm cursor-pointer flex items-center gap-2';
+        renderKPIs();
+        renderTrendChart();
+        renderIssuesDashboard();
+      }
+    }
+
+    navFormBtn.addEventListener('click', () => showSection('form'));
+    navDashboardBtn.addEventListener('click', () => {
+      if (isDashboardUnlocked) {
+        showSection('dashboard');
+      } else {
+        showSection('pin');
+      }
+    });
+    document.getElementById('jumpToDashboardBtn').addEventListener('click', () => {
+      if (isDashboardUnlocked) showSection('dashboard');
+      else showSection('pin');
+    });
+
+    // Inner Form Tabs: Log Issue | Recent
+    const formTabLog = document.getElementById('formTabLog');
+    const formTabRecent = document.getElementById('formTabRecent');
+    const formPanelLog = document.getElementById('formPanelLog');
+    const formPanelRecent = document.getElementById('formPanelRecent');
+
+    formTabLog.addEventListener('click', () => {
+      formPanelLog.classList.remove('hidden');
+      formPanelRecent.classList.add('hidden');
+      formTabLog.className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer';
+      formTabRecent.className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer';
+    });
+
+    formTabRecent.addEventListener('click', () => {
+      formPanelRecent.classList.remove('hidden');
+      formPanelLog.classList.add('hidden');
+      formTabRecent.className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer';
+      formTabLog.className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer';
+      renderRecentIssues();
+    });
+
+    // PIN Gate
+    document.getElementById('pinForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pinInput = document.getElementById('dashboardPinInput');
+      const errMsg = document.getElementById('pinErrorMsg');
+      if (pinInput.value.trim() === DASHBOARD_PIN) {
+        isDashboardUnlocked = true;
+        sessionStorage.setItem('tmart_sheraton_unlocked', 'true');
+        errMsg.classList.add('hidden');
+        pinInput.value = '';
+        showSection('dashboard');
+        if (!dashboardData.length) {
+          fetchSheetWithTwoTiers(getSavedSheetInput());
+        }
+      } else {
+        errMsg.classList.remove('hidden');
+        pinInput.select();
+      }
+    });
+
+    document.getElementById('lockDashboardBtn').addEventListener('click', () => {
+      isDashboardUnlocked = false;
+      sessionStorage.removeItem('tmart_sheraton_unlocked');
+      showSection('pin');
+      showToast('info', 'Dashboard locked.');
+    });
+
+    // Issue Type -> Show/Hide Mandatory Photo Upload for "Basket Not Packed"
+    const issueTypeSelect = document.getElementById('issueType');
+    const photoUploadContainer = document.getElementById('photoUploadContainer');
+    const issuePhotoInput = document.getElementById('issuePhotoInput');
+    const photoPreviewWrapper = document.getElementById('photoPreviewWrapper');
+    const photoPreviewImg = document.getElementById('photoPreviewImg');
+    const removePhotoBtn = document.getElementById('removePhotoBtn');
+
+    issueTypeSelect.addEventListener('change', () => {
+      if (issueTypeSelect.value === 'Basket Not Packed') {
+        photoUploadContainer.classList.remove('hidden');
+      } else {
+        photoUploadContainer.classList.add('hidden');
+        currentUploadedPhotoBase64 = '';
+        issuePhotoInput.value = '';
+        photoPreviewWrapper.classList.add('hidden');
+      }
+    });
+
+    issuePhotoInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 800;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          currentUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.7);
+          photoPreviewImg.src = currentUploadedPhotoBase64;
+          photoPreviewWrapper.classList.remove('hidden');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    removePhotoBtn.addEventListener('click', () => {
+      currentUploadedPhotoBase64 = '';
+      issuePhotoInput.value = '';
+      photoPreviewWrapper.classList.add('hidden');
+    });
+
+    // Photo Lightbox Modal
+    window.openPhotoModal = function (src, orderId) {
+      if (!src || src === 'SHEET_PHOTO') {
+        showToast('info', 'Photo was logged in the Google Sheet.');
+        return;
+      }
+      document.getElementById('photoModalTitle').textContent = `Basket Photo — Order #${orderId}`;
+      document.getElementById('photoModalImg').src = src;
+      document.getElementById('photoModal').classList.remove('hidden');
+    };
+    document.getElementById('closePhotoModalBtn').addEventListener('click', () => {
+      document.getElementById('photoModal').classList.add('hidden');
+    });
+
+    // Issue Form Submit -> Save locally + POST to Google Sheet 'issue' tab
+    document.getElementById('issueForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const orderId = document.getElementById('orderId').value.trim();
+      const riderName = document.getElementById('riderName').value.trim();
+      const issueType = issueTypeSelect.value;
+      const notes = document.getElementById('issueNotes').value.trim();
+
+      if (!orderId) return showToast('error', 'Please enter Order ID.');
+      if (!riderName) return showToast('error', 'Please enter Rider / Captain Name.');
+      if (!issueType) return showToast('error', 'Please select Issue Type.');
+      if (issueType === 'Basket Not Packed' && !currentUploadedPhotoBase64) {
+        return showToast('error', 'Photo is required for Basket Not Packed.');
+      }
+
+      // Save rider name for autocomplete
+      const riders = getSavedRiders();
+      if (!riders.includes(riderName)) {
+        riders.unshift(riderName);
+        localStorage.setItem(RIDERS_STORAGE_KEY, JSON.stringify(riders.slice(0, 50)));
+        renderRiderDatalist();
+      }
+
+      const newIssue = {
+        id: 'ISS-' + Date.now(),
+        orderId,
+        riderName,
+        issueType,
+        notes,
+        status: 'Open',
+        photo: currentUploadedPhotoBase64,
+        timestamp: new Date().toISOString(),
+      };
+
+      // Update local state immediately
+      const localList = JSON.parse(localStorage.getItem(ISSUES_STORAGE_KEY) || '[]');
+      localList.unshift(newIssue);
+      saveIssues(localList);
+      if (sheetIssues.length > 0) {
+        sheetIssues.unshift(newIssue);
+      }
+
+      updateIssueCounts();
+      renderRecentIssues();
+      renderIssuesDashboard();
+
+      // Send POST to Apps Script ('issue' tab)
+      const apiUrl = getSavedSheetInput();
+      if (apiUrl) {
+        try {
+          await fetch(apiUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(newIssue),
+          });
+          showToast('success', 'Issue logged & sent to Google Sheet (issue tab)!');
+        } catch (err) {
+          console.error('POST error:', err);
+          showToast('error', 'Saved locally, but failed to reach Google Sheet.');
+        }
+      } else {
+        showToast('success', 'Issue saved locally.');
+      }
+
+      // Reset form
+      e.target.reset();
+      currentUploadedPhotoBase64 = '';
+      photoUploadContainer.classList.add('hidden');
+      photoPreviewWrapper.classList.add('hidden');
+    });
 
     // =========================================================================
     // EVENT LISTENERS FOR DASHBOARD CONTROLS & MODALS
