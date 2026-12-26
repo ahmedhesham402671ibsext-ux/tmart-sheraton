@@ -698,6 +698,7 @@
     let chartToDateIdx = 0;
     let dynamicKpiCols = []; // [{ key, label, isPercent, isSum, hasDecimals, color }]
     let dashboardData = [];  // [{ date, values: { [colKey]: number|null } }]
+    let sheetIssues = [];    // Synced directly from the 'issue' tab in Google Sheet
     let selectedMetrics = new Set();
     let trendChart = null;
     let currentUploadedPhotoBase64 = '';
@@ -808,11 +809,32 @@
     }
 
     function getIssues() {
+      // If issues were fetched from the Google Sheet 'issue' tab, merge/show them
+      if (sheetIssues.length > 0) {
+        return sheetIssues;
+      }
       try {
         return JSON.parse(localStorage.getItem(ISSUES_STORAGE_KEY) || '[]');
       } catch {
         return [];
       }
+    }
+
+    function applySheetIssues(payload) {
+      if (!payload || !Array.isArray(payload.issues)) return;
+      sheetIssues = payload.issues.map((i) => ({
+        id: i.id || ('ISS-' + Date.now()),
+        orderId: i.orderId || '',
+        riderName: i.riderName || '',
+        issueType: i.issueType || '',
+        notes: i.notes || '',
+        status: i.status || 'Open',
+        photo: i.hasPhoto ? 'SHEET_PHOTO' : '',
+        timestamp: i.timestamp || new Date().toISOString(),
+      }));
+      updateIssueCounts();
+      renderRecentIssues();
+      renderIssuesDashboard();
     }
 
     function saveIssues(issues) {
@@ -827,457 +849,183 @@
       }
     }
 
-    function saveRiderName(name) {
-      const clean = (name || '').trim();
-      if (!clean) return;
-      const riders = getSavedRiders();
-      if (!riders.some((r) => r.toLowerCase() === clean.toLowerCase())) {
-        riders.unshift(clean);
-        localStorage.setItem(RIDERS_STORAGE_KEY, JSON.stringify(riders.slice(0, 100)));
-        renderRiderDatalist();
-      }
-    }
-
     function renderRiderDatalist() {
       const dl = document.getElementById('riderNamesList');
       if (!dl) return;
       dl.innerHTML = getSavedRiders()
-        .map((r) => `<option value="${escapeHtml(r)}"></option>`)
+        .map((name) => `<option value="${escapeHtml(name)}"></option>`)
         .join('');
     }
 
-    function formatDateShort(isoStr) {
-      const dt = new Date(isoStr);
-      if (isNaN(dt.getTime())) return '';
-      return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
-    }
-
-    function setSheetStatus(state, text) {
-      const dot = document.getElementById('statusDot');
-      const label = document.getElementById('statusText');
-      if (!dot || !label) return;
-      const colors = {
-        live: 'bg-emerald-500',
-        loading: 'bg-amber-400 animate-pulse',
-        error: 'bg-red-500',
-        idle: 'bg-[#9A9086]',
-      };
-      dot.className = `w-2.5 h-2.5 rounded-full ${colors[state] || colors.idle}`;
-      label.textContent = text;
-    }
-
-    function cleanNum(val) {
-      if (val === undefined || val === null || val === '') return null;
-      const cleaned = String(val).replace(/[,%\s]/g, '').replace(/min(s)?$/i, '');
-      if (cleaned === '' || cleaned === '-' || cleaned === '—') return null;
-      const n = parseFloat(cleaned);
-      return isNaN(n) ? null : n;
-    }
-
-    function isIdentifierHeader(h) {
-      return /^(week|zone|branch|hub|sp\s*id|sp\s*ids|id|month|city|area|vendor|store|name)$/i.test(String(h || '').trim());
-    }
-
-    function isSumMetricHeader(h) {
-      return /(orders|completed|count|total|hours|duration|mins|volume)/i.test(String(h || '').trim()) &&
-        !/avg|average|rate|%|compliance|time\s*\(/i.test(String(h || '').trim());
-    }
-
-    function applyMatrixData(matrix, sourceLabel) {
-      if (!Array.isArray(matrix) || matrix.length < 2) return false;
-      const headers = matrix[0].map((h) => String(h ?? '').trim());
-      const dataRows = matrix.slice(1).filter((r) => r.some((c) => String(c ?? '').trim() !== ''));
-      if (!headers.length || !dataRows.length) return false;
-
-      let idxDate = headers.findIndex((h) => /date|day|report/i.test(h));
-      if (idxDate === -1) idxDate = 0;
-
-      const kpiCols = [];
-      headers.forEach((header, idx) => {
-        if (!header || idx === idxDate || isIdentifierHeader(header)) return;
-
-        let numericCount = 0;
-        let percentCount = 0;
-        let decimalCount = 0;
-
-        dataRows.forEach((r) => {
-          const rawCell = r[idx];
-          if (rawCell === undefined || rawCell === null || rawCell === '') return;
-          const num = cleanNum(rawCell);
-          if (num !== null) {
-            numericCount++;
-            if (
-              String(rawCell).includes('%') ||
-              header.includes('%') ||
-              /rate|compliance|pct|share/i.test(header)
-            ) {
-              percentCount++;
-            }
-            if (String(rawCell).includes('.') && !String(rawCell).includes('%')) {
-              decimalCount++;
-            }
-          }
-        });
-
-        if (numericCount > 0) {
-          const isPercent = percentCount > 0;
-          const isSum = !isPercent && isSumMetricHeader(header);
-          kpiCols.push({
-            key: header,
-            index: idx,
-            label: header,
-            isPercent,
-            isSum,
-            hasDecimals: decimalCount > 0,
-            color: TREND_COLORS[kpiCols.length % TREND_COLORS.length],
-          });
-        }
-      });
-
-      const mappedRows = dataRows
-        .map((r) => {
-          const rawDate = String(r[idxDate] ?? '').trim();
-          if (!rawDate) return null;
-          const values = {};
-          kpiCols.forEach((col) => {
-            const rawCell = r[col.index];
-            let num = cleanNum(rawCell);
-            if (
-              num !== null &&
-              col.isPercent &&
-              !String(rawCell).includes('%') &&
-              num > 0 &&
-              num <= 1
-            ) {
-              num = num * 100;
-            }
-            values[col.key] = num;
-          });
-          return { date: rawDate, values };
-        })
-        .filter(Boolean);
-
-      dashboardData = mappedRows;
-      dynamicKpiCols = kpiCols;
-      selectedMetrics = new Set(kpiCols.slice(0, 3).map((c) => c.key));
-
-      if (mappedRows.length > 0 && kpiCols.length > 0) {
-        setSheetStatus('live', `${sourceLabel} · ${mappedRows.length} rows · ${kpiCols.length} KPIs`);
-      } else {
-        setSheetStatus('error', 'No numeric KPI columns detected');
-      }
-
-      populateDateFilterDropdown();
-      populateChartRangeDropdowns();
-      renderKPISelectMenu();
-      renderKPIs();
-      renderTrendChart();
-      return mappedRows.length > 0 && kpiCols.length > 0;
+    function formatDateShort(isoOrStr) {
+      if (!isoOrStr) return '';
+      const d = new Date(isoOrStr);
+      if (isNaN(d.getTime())) return String(isoOrStr).trim();
+      return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
     }
 
     function updateIssueCounts() {
       const count = getIssues().length;
-      document.getElementById('navIssueCountPill').textContent = count;
-      document.getElementById('recentCountLabel').textContent = count;
+      const pill = document.getElementById('navIssueCountPill');
+      const lbl = document.getElementById('recentCountLabel');
+      if (pill) pill.textContent = count;
+      if (lbl) lbl.textContent = count;
     }
 
     function renderRecentIssues() {
-      const list = document.getElementById('recentIssuesList');
-      if (!list) return;
-      const issues = getIssues().slice(0, 10);
+      const container = document.getElementById('recentIssuesList');
+      if (!container) return;
+      const issues = getIssues().slice(0, 8);
       if (!issues.length) {
-        list.innerHTML = `<div class="text-center py-6 text-[13px] text-[#8B7D74]">No issues logged yet.</div>`;
+        container.innerHTML = `<div class="text-center text-[12.5px] text-[#8B7D74] py-6">No issues logged yet.</div>`;
         return;
       }
-      list.innerHTML = issues
+      container.innerHTML = issues
         .map(
           (i) => `
-          <div class="bg-brand-cream/70 border border-brand-border/70 rounded-xl p-3 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-[13px] font-extrabold text-brand-maroon">#${escapeHtml(i.orderId)} · <span class="text-brand-orange">${escapeHtml(i.issueType)}</span></div>
-              <div class="text-[11px] text-[#7D6E66] truncate">${escapeHtml(i.riderName || '—')} · ${formatDateShort(i.timestamp)}</div>
+          <div class="p-3 rounded-xl border border-brand-border/70 bg-brand-cream/40">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-[13px] text-brand-maroon">#${escapeHtml(i.orderId)}</span>
+              <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-brand-orange/15 text-brand-orange">${escapeHtml(i.issueType)}</span>
             </div>
-            <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold shrink-0 ${i.status === 'Resolved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(i.status)}</span>
+            <div class="text-[11.5px] text-[#6E5E56] mt-1">
+              ${escapeHtml(i.riderName || '—')} · ${escapeHtml(new Date(i.timestamp).toLocaleString())}
+            </div>
           </div>`
         )
         .join('');
     }
 
-    // Photo Lightbox Modal
-    window.openPhotoModal = function (src, orderId) {
-      document.getElementById('photoModalTitle').textContent = `Basket Photo · Order #${orderId}`;
-      document.getElementById('photoModalImg').src = src;
-      document.getElementById('photoModal').classList.remove('hidden');
-    };
-    document.getElementById('closePhotoModalBtn').addEventListener('click', () => {
-      document.getElementById('photoModal').classList.add('hidden');
-    });
-    document.getElementById('photoModal').addEventListener('click', (e) => {
-      if (e.target.id === 'photoModal') e.currentTarget.classList.add('hidden');
-    });
-
-    // =========================================================================
-    // NAVIGATION, PIN GATE & FORM HANDLERS
-    // =========================================================================
-    function showSection(section) {
-      const sForm = document.getElementById('sectionForm');
-      const sPin = document.getElementById('sectionPinGate');
-      const sDash = document.getElementById('sectionDashboard');
-      const btnForm = document.getElementById('navFormBtn');
-      const btnDash = document.getElementById('navDashboardBtn');
-
-      sForm.classList.add('hidden');
-      sPin.classList.add('hidden');
-      sDash.classList.add('hidden');
-
-      if (section === 'form') {
-        sForm.classList.remove('hidden');
-        btnForm.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 bg-brand-orange text-white shadow-sm cursor-pointer';
-        btnDash.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 text-white/80 hover:text-white cursor-pointer flex items-center gap-2';
-      } else {
-        if (isDashboardUnlocked) {
-          sDash.classList.remove('hidden');
-          // Auto-fetch if dashboard is opened with no live data loaded yet
-          if (!dashboardData.length) {
-            fetchSheetWithTwoTiers(getSavedSheetInput());
-          }
-          renderKPIs();
-          renderTrendChart();
-          renderIssuesDashboard();
-        } else {
-          sPin.classList.remove('hidden');
-        }
-        btnDash.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 bg-brand-orange text-white shadow-sm cursor-pointer flex items-center gap-2';
-        btnForm.className = 'px-4 sm:px-5 py-1.5 rounded-full text-[13px] font-bold transition-all duration-200 text-white/80 hover:text-white cursor-pointer';
-      }
+    function setSheetStatus(state, text) {
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      if (txt) txt.textContent = text;
+      if (!dot) return;
+      const colors = {
+        ok: 'bg-emerald-500',
+        loading: 'bg-amber-400 animate-pulse',
+        error: 'bg-red-500',
+        idle: 'bg-[#9A9086]',
+      };
+      dot.className = `w-2.5 h-2.5 rounded-full ${colors[state] || colors.idle}`;
     }
 
-    document.getElementById('navFormBtn').addEventListener('click', () => showSection('form'));
-    document.getElementById('navDashboardBtn').addEventListener('click', () => showSection('dashboard'));
-    document.getElementById('jumpToDashboardBtn').addEventListener('click', () => showSection('dashboard'));
+    function applyMatrixData(matrix, sourceLabel) {
+      if (!Array.isArray(matrix) || matrix.length < 2) return false;
+      const headers = matrix[0].map((h) => String(h || '').trim());
+      const bodyRows = matrix.slice(1).filter((r) => r.some((c) => String(c || '').trim() !== ''));
+      if (!headers.length || !bodyRows.length) return false;
 
-    // Inner Form Tabs
-    document.getElementById('formTabLog').addEventListener('click', () => {
-      document.getElementById('formPanelLog').classList.remove('hidden');
-      document.getElementById('formPanelRecent').classList.add('hidden');
-      document.getElementById('formTabLog').className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer';
-      document.getElementById('formTabRecent').className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer';
-    });
-    document.getElementById('formTabRecent').addEventListener('click', () => {
-      document.getElementById('formPanelLog').classList.add('hidden');
-      document.getElementById('formPanelRecent').classList.remove('hidden');
-      document.getElementById('formTabRecent').className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer';
-      document.getElementById('formTabLog').className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer';
-      renderRecentIssues();
-    });
+      let dateIdx = headers.findIndex((h) => /date|day/i.test(h));
+      if (dateIdx === -1) dateIdx = 0;
 
-    // PIN Gate
-    document.getElementById('pinForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const val = document.getElementById('dashboardPinInput').value.trim();
-      const err = document.getElementById('pinErrorMsg');
-      if (val === DASHBOARD_PIN) {
-        isDashboardUnlocked = true;
-        sessionStorage.setItem('tmart_sheraton_unlocked', 'true');
-        err.classList.add('hidden');
-        document.getElementById('dashboardPinInput').value = '';
-        showSection('dashboard');
-        showToast('success', 'Dashboard unlocked.');
-      } else {
-        err.classList.remove('hidden');
-      }
-    });
-
-    document.getElementById('lockDashboardBtn').addEventListener('click', () => {
-      isDashboardUnlocked = false;
-      sessionStorage.removeItem('tmart_sheraton_unlocked');
-      showSection('dashboard');
-      showToast('info', 'Dashboard locked.');
-    });
-
-    // Issue Type -> Toggle Mandatory Photo Upload
-    document.getElementById('issueType').addEventListener('change', (e) => {
-      const container = document.getElementById('photoUploadContainer');
-      if (e.target.value === 'Basket Not Packed') {
-        container.classList.remove('hidden');
-      } else {
-        container.classList.add('hidden');
-      }
-    });
-
-    // Photo compression & preview
-    document.getElementById('issuePhotoInput').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxDim = 800;
-          let { width, height } = img;
-          if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
+      const numericCols = [];
+      headers.forEach((h, idx) => {
+        if (idx === dateIdx || !h) return;
+        let numCount = 0;
+        let hasPercent = false;
+        let hasDecimals = false;
+        bodyRows.forEach((r) => {
+          const raw = String(r[idx] ?? '').trim();
+          if (!raw) return;
+          if (raw.includes('%')) hasPercent = true;
+          const cleaned = raw.replace(/[,%$\s]/g, '');
+          const n = parseFloat(cleaned);
+          if (!isNaN(n) && /^-?\d+(\.\d+)?$/.test(cleaned)) {
+            numCount++;
+            if (cleaned.includes('.')) hasDecimals = true;
           }
-          canvas.width = width;
-          canvas.height = height;
-          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-          currentUploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.72);
-          document.getElementById('photoPreviewImg').src = currentUploadedPhotoBase64;
-          document.getElementById('photoPreviewWrapper').classList.remove('hidden');
-          document.getElementById('photoDropzone').classList.add('hidden');
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    document.getElementById('removePhotoBtn').addEventListener('click', () => {
-      currentUploadedPhotoBase64 = '';
-      document.getElementById('issuePhotoInput').value = '';
-      document.getElementById('photoPreviewWrapper').classList.add('hidden');
-      document.getElementById('photoDropzone').classList.remove('hidden');
-    });
-
-    // Form Submit
-    document.getElementById('issueForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const orderId = document.getElementById('orderId').value.trim();
-      const riderName = document.getElementById('riderName').value.trim();
-      const issueType = document.getElementById('issueType').value;
-      const notes = document.getElementById('issueNotes').value.trim();
-
-      if (!orderId) return showToast('error', 'Please enter Order ID.');
-      if (!riderName) return showToast('error', 'Please enter Rider / Captain Name.');
-      if (!issueType) return showToast('error', 'Please select an Issue Type.');
-      if (issueType === 'Basket Not Packed' && !currentUploadedPhotoBase64) {
-        return showToast('error', 'Photo is required for Basket Not Packed.');
-      }
-
-      const newIssue = {
-        id: 'ISS-' + Date.now(),
-        orderId,
-        riderName,
-        issueType,
-        notes,
-        photo: issueType === 'Basket Not Packed' ? currentUploadedPhotoBase64 : '',
-        status: 'Open',
-        timestamp: new Date().toISOString(),
-      };
-
-      const issues = getIssues();
-      issues.unshift(newIssue);
-      saveIssues(issues);
-      saveRiderName(riderName);
-
-      // Sync to Google Sheet "issue" tab via Apps Script doPost
-      const apiUrl = getSavedSheetInput();
-      if (apiUrl) {
-        try {
-          await fetch(apiUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            cache: 'no-cache',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-              id: newIssue.id,
-              orderId: newIssue.orderId,
-              riderName: newIssue.riderName,
-              issueType: newIssue.issueType,
-              notes: newIssue.notes,
-              status: newIssue.status,
-              photo: Boolean(newIssue.photo),
-              timestamp: newIssue.timestamp,
-            }),
+        });
+        if (numCount > 0) {
+          numericCols.push({
+            idx,
+            key: `col_${idx}`,
+            label: h,
+            isPercent: hasPercent || /%|rate|ratio|sla|ach/i.test(h),
+            isSum: /order|count|total|volume|qty|items/i.test(h) && !hasPercent,
+            hasDecimals,
+            color: TREND_COLORS[numericCols.length % TREND_COLORS.length],
           });
-        } catch (err) {
-          console.warn('Failed to sync issue to sheet:', err);
         }
+      });
+
+      if (!numericCols.length) return false;
+
+      dynamicKpiCols = numericCols;
+      dashboardData = bodyRows.map((r) => {
+        const values = {};
+        numericCols.forEach((col) => {
+          const cleaned = String(r[col.idx] ?? '').replace(/[,%$\s]/g, '');
+          const n = parseFloat(cleaned);
+          values[col.key] = isNaN(n) ? null : n;
+        });
+        return {
+          date: String(r[dateIdx] ?? '').trim(),
+          values,
+        };
+      });
+
+      if (!selectedMetrics.size || !dynamicKpiCols.some((c) => selectedMetrics.has(c.key))) {
+        selectedMetrics = new Set([dynamicKpiCols[0].key]);
       }
 
-      e.target.reset();
-      currentUploadedPhotoBase64 = '';
-      document.getElementById('photoUploadContainer').classList.add('hidden');
-      document.getElementById('photoPreviewWrapper').classList.add('hidden');
-      document.getElementById('photoDropzone').classList.remove('hidden');
-
-      updateIssueCounts();
+      setSheetStatus('ok', sourceLabel || 'Live Connected');
       populateDateFilterDropdown();
-      renderRecentIssues();
-      renderIssuesDashboard();
-      showToast('success', apiUrl ? `Issue #${orderId} submitted & synced to Sheet.` : `Issue #${orderId} submitted locally.`);
-    });
+      populateChartRangeDropdowns();
+      renderKPISelectMenu();
+      renderKPIs();
+      renderTrendChart();
+      return true;
+    }
 
-    // Tier 2: CORS-free JSONP fallback via dynamic <script> tag
-    function fetchGasJsonp(apiUrl) {
+    function fetchGasJsonp(url) {
       return new Promise((resolve, reject) => {
-        const callbackName = '__tmartGasCallback_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        const cbName = '__tmartGasCallback_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
         const script = document.createElement('script');
-        let settled = false;
-
-        const cleanup = () => {
-          delete window[callbackName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-        };
-
-        const timer = setTimeout(() => {
-          if (settled) return;
-          settled = true;
+        const timeout = setTimeout(() => {
           cleanup();
           reject(new Error('JSONP request timed out'));
-        }, 10000);
+        }, 12000);
 
-        window[callbackName] = (payload) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
+        function cleanup() {
+          clearTimeout(timeout);
+          try { delete window[cbName]; } catch {}
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (data) => {
           cleanup();
-          resolve(payload);
+          resolve(data);
         };
-
         script.onerror = () => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
           cleanup();
-          reject(new Error('JSONP script failed to load'));
+          reject(new Error('JSONP script load error'));
         };
-
-        const sep = apiUrl.includes('?') ? '&' : '?';
-        script.src = `${apiUrl}${sep}callback=${encodeURIComponent(callbackName)}`;
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}callback=${cbName}&_t=${Date.now()}`;
         document.body.appendChild(script);
       });
     }
 
-    // 2-Tier Automatic Fetcher for Apps Script Web App API
-    async function fetchSheetWithTwoTiers(apiUrl) {
-      const trimmed = (apiUrl || '').trim();
+    async function fetchSheetWithTwoTiers(url) {
+      const trimmed = (url || '').trim();
+      const icon = document.getElementById('refreshIcon');
       if (!trimmed) {
-        setSheetStatus('idle', 'Not Connected');
-        renderKPIs();
-        renderTrendChart();
+        setSheetStatus('error', 'No API URL configured');
         return;
       }
-
-      const icon = document.getElementById('refreshIcon');
-      icon.classList.add('animate-spin');
-      setSheetStatus('loading', 'Connecting to Apps Script API...');
-
+      if (icon) icon.classList.add('animate-spin');
+      setSheetStatus('loading', 'Syncing live sheet data...');
       try {
-        // Tier 1: Direct fetch(savedUrl) parsing JSON { headers: [...], rows: [...] }
+        // Tier 1: Direct fetch(savedUrl) parsing JSON { headers: [...], rows: [...], issues: [...] }
         try {
           const res = await fetch(trimmed, { cache: 'no-store' });
           if (res.ok) {
             const payload = await res.json();
+            applySheetIssues(payload);
             const matrix = normalizeApiPayload(payload);
             if (matrix && applyMatrixData(matrix, 'Live Connected (Apps Script)')) {
-              showToast('success', `Synced ${dashboardData.length} rows via Apps Script API.`);
+              showToast('success', `Synced ${dashboardData.length} KPI rows & ${sheetIssues.length} issues.`);
               return;
             }
           }
@@ -1288,9 +1036,10 @@
         // Tier 2: CORS-free JSONP fallback
         try {
           const payload = await fetchGasJsonp(trimmed);
+          applySheetIssues(payload);
           const matrix = normalizeApiPayload(payload);
           if (matrix && applyMatrixData(matrix, 'Live Connected (Apps Script)')) {
-            showToast('success', `Synced ${dashboardData.length} rows via JSONP.`);
+            showToast('success', `Synced ${dashboardData.length} KPI rows & ${sheetIssues.length} issues.`);
             return;
           }
         } catch (e) {
@@ -1309,7 +1058,7 @@
         renderTrendChart();
         showToast('error', 'Failed to reach Apps Script API. Check Deployment access (Anyone).');
       } finally {
-        icon.classList.remove('animate-spin');
+        if (icon) icon.classList.remove('animate-spin');
       }
     }
 
