@@ -184,14 +184,14 @@
               <!-- Rider / Captain Name -->
               <div>
                 <label for="riderName" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
-                  Rider / Captain Name <span class="text-brand-orange">*</span>
+                  Captain Rider <span class="text-brand-orange">*</span>
                 </label>
                 <input
                   type="text"
                   id="riderName"
                   name="riderName"
                   list="riderNamesList"
-                  placeholder="Type or select rider name (English)"
+                  placeholder="Type or select Captain Rider (English)"
                   autocomplete="off"
                   class="w-full h-[46px] bg-white border border-brand-border rounded-[12px] px-4 text-[14px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors"
                 />
@@ -556,7 +556,7 @@
             <thead>
               <tr class="bg-brand-beige/60 text-brand-maroon text-[11.5px] font-extrabold uppercase tracking-wider">
                 <th class="py-3 px-4">Order ID</th>
-                <th class="py-3 px-4">Rider / Captain</th>
+                <th class="py-3 px-4">Captain Rider</th>
                 <th class="py-3 px-4">Issue Type</th>
                 <th class="py-3 px-4">Timestamp</th>
                 <th class="py-3 px-4">Photo</th>
@@ -1441,7 +1441,7 @@
       const notes = document.getElementById('issueNotes').value.trim();
 
       if (!orderId) return showToast('error', 'Please enter Order ID.');
-      if (!riderName) return showToast('error', 'Please enter Rider / Captain Name.');
+      if (!riderName) return showToast('error', 'Please enter Captain Rider.');
       if (!issueType) return showToast('error', 'Please select Issue Type.');
       if (issueType === 'Basket Not Packed' && !currentUploadedPhotoBase64) {
         return showToast('error', 'Photo is required for Basket Not Packed.');
