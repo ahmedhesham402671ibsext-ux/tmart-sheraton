@@ -1179,21 +1179,26 @@
       // Sync to Google Sheet "issue" tab via Apps Script doPost
       const apiUrl = getSavedSheetInput();
       if (apiUrl) {
-        fetch(apiUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            id: newIssue.id,
-            orderId: newIssue.orderId,
-            riderName: newIssue.riderName,
-            issueType: newIssue.issueType,
-            notes: newIssue.notes,
-            status: newIssue.status,
-            photo: Boolean(newIssue.photo),
-            timestamp: newIssue.timestamp,
-          }),
-        }).catch((err) => console.warn('Failed to sync issue to sheet:', err));
+        try {
+          await fetch(apiUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            cache: 'no-cache',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              id: newIssue.id,
+              orderId: newIssue.orderId,
+              riderName: newIssue.riderName,
+              issueType: newIssue.issueType,
+              notes: newIssue.notes,
+              status: newIssue.status,
+              photo: Boolean(newIssue.photo),
+              timestamp: newIssue.timestamp,
+            }),
+          });
+        } catch (err) {
+          console.warn('Failed to sync issue to sheet:', err);
+        }
       }
 
       e.target.reset();
