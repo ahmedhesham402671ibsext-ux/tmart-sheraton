@@ -876,10 +876,10 @@
       if (!headers || !headers.length || !rows || !rows.length) return false;
       sheetHeaders = headers;
       dashboardData = rows;
-
-      // Detect numeric KPI columns (exclude date/day columns)
+      // Detect numeric KPI columns (exclude date/day and SP IDS columns)
       numericKpiKeys = headers.filter((h) => {
         if (/date|day|month|year|time/i.test(h)) return false;
+        if (/^sp\s*ids?$/i.test(h.trim())) return false;
         let numericCount = 0;
         for (const r of rows) {
           if (!isNaN(parseNumericValue(r[h]))) numericCount++;
