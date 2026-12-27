@@ -906,6 +906,12 @@
       if (dateFilter) {
         dateFilter.innerHTML = `<option value="ALL">All Dates</option>` +
           uniqueDates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+        // Default to the latest available date on load
+        if (uniqueDates.length > 0) {
+          const latestDate = uniqueDates[uniqueDates.length - 1];
+          selectedDateFilter = latestDate;
+          dateFilter.value = latestDate;
+        }
       }
       if (fromSel && toSel) {
         fromSel.innerHTML = rows.map((r, i) => `<option value="${i}">${escapeHtml(r[dateCol] || `Row ${i + 1}`)}</option>`).join('');
