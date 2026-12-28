@@ -564,6 +564,93 @@
           </button>
         </div>
 
+        <!-- Attendance Review — Separate Card (First) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-brand-border/60 p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-[17px] font-extrabold text-brand-maroon">Attendance Review</h2>
+              <p class="text-[12px] text-[#7D6E66] mt-0.5">
+                Directly synced with the Attendance tab (Check In &amp; Check Out)
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <input
+                id="searchAttInput"
+                type="text"
+                placeholder="Search Rider or Branch..."
+                class="h-[38px] w-48 sm:w-56 bg-white border border-brand-border rounded-xl px-3.5 text-[12.5px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:border-brand-orange"
+              />
+              <select
+                id="filterAttBranch"
+                aria-label="Filter Attendance by Branch"
+                class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+              >
+                <option value="ALL">All Branches</option>
+                <option value="Nasr City - Hay 10">Nasr City - Hay 10</option>
+                <option value="Masaken Sheraton - Abdel Hamid Badwai">Masaken Sheraton - Abdel Hamid Badwai</option>
+                <option value="Ain Shams - Tlombat Ain Shams">Ain Shams - Tlombat Ain Shams</option>
+                <option value="Ard El Golf">Ard El Golf</option>
+                <option value="Gardenia city compound">Gardenia city compound</option>
+                <option value="Heliopolis - Hegaz Square">Heliopolis - Hegaz Square</option>
+                <option value="talabat mart, Matareya - ain sham 1">talabat mart, Matareya - ain sham 1</option>
+                <option value="Nasr City - El Hadeeqa El Dawlia">Nasr City - El Hadeeqa El Dawlia</option>
+                <option value="Nasr City - El Tayaran">Nasr City - El Tayaran</option>
+                <option value="Nasr City - Madinet El Waha">Nasr City - Madinet El Waha</option>
+                <option value="Nasr City - Masaken El Shorouk">Nasr City - Masaken El Shorouk</option>
+                <option value="talabat mart - RABWA">talabat mart - RABWA</option>
+              </select>
+              <select
+                id="filterAttDate"
+                aria-label="Filter Attendance by Date"
+                class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+              >
+                <option value="ALL">All Dates</option>
+              </select>
+              <select
+                id="filterAttType"
+                aria-label="Filter Attendance by Type"
+                class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+              >
+                <option value="ALL">All Actions</option>
+                <option value="Check In">Check In</option>
+                <option value="Check Out">Check Out</option>
+              </select>
+              <button
+                id="exportAttBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 h-[38px] px-4 rounded-xl bg-brand-maroon hover:bg-brand-maroonDark text-white text-[12.5px] font-bold transition-colors cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- Summary Pills -->
+          <div id="attSummaryPills" class="grid grid-cols-3 gap-3 max-w-md"></div>
+
+          <!-- Attendance Table -->
+          <div class="overflow-x-auto border border-brand-border/70 rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-brand-beige/60 text-brand-maroon text-[11.5px] font-extrabold uppercase tracking-wider">
+                  <th class="py-3 px-4">Captain Rider</th>
+                  <th class="py-3 px-4">Branch</th>
+                  <th class="py-3 px-4">Action</th>
+                  <th class="py-3 px-4">Timestamp</th>
+                  <th class="py-3 px-4">Selfie</th>
+                  <th class="py-3 px-4">Location</th>
+                </tr>
+              </thead>
+              <tbody id="attTableBody" class="divide-y divide-brand-border/50 text-[13px]"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- Logged Issues Summary & Live Table -->
         <div class="bg-white rounded-2xl shadow-sm border border-brand-border/60 p-5 sm:p-6 space-y-5">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -652,93 +739,6 @@
                 </tr>
               </thead>
               <tbody id="issuesTableBody" class="divide-y divide-brand-border/50 text-[13px]"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Attendance Review — Separate Card -->
-        <div class="bg-white rounded-2xl shadow-sm border border-brand-border/60 p-5 sm:p-6 space-y-5">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-              <h2 class="text-[17px] font-extrabold text-brand-maroon">Attendance Review</h2>
-              <p class="text-[12px] text-[#7D6E66] mt-0.5">
-                Directly synced with the Attendance tab (Check In &amp; Check Out)
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <input
-                id="searchAttInput"
-                type="text"
-                placeholder="Search Rider or Branch..."
-                class="h-[38px] w-48 sm:w-56 bg-white border border-brand-border rounded-xl px-3.5 text-[12.5px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:border-brand-orange"
-              />
-              <select
-                id="filterAttBranch"
-                aria-label="Filter Attendance by Branch"
-                class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
-              >
-                <option value="ALL">All Branches</option>
-                <option value="Nasr City - Hay 10">Nasr City - Hay 10</option>
-                <option value="Masaken Sheraton - Abdel Hamid Badwai">Masaken Sheraton - Abdel Hamid Badwai</option>
-                <option value="Ain Shams - Tlombat Ain Shams">Ain Shams - Tlombat Ain Shams</option>
-                <option value="Ard El Golf">Ard El Golf</option>
-                <option value="Gardenia city compound">Gardenia city compound</option>
-                <option value="Heliopolis - Hegaz Square">Heliopolis - Hegaz Square</option>
-                <option value="talabat mart, Matareya - ain sham 1">talabat mart, Matareya - ain sham 1</option>
-                <option value="Nasr City - El Hadeeqa El Dawlia">Nasr City - El Hadeeqa El Dawlia</option>
-                <option value="Nasr City - El Tayaran">Nasr City - El Tayaran</option>
-                <option value="Nasr City - Madinet El Waha">Nasr City - Madinet El Waha</option>
-                <option value="Nasr City - Masaken El Shorouk">Nasr City - Masaken El Shorouk</option>
-                <option value="talabat mart - RABWA">talabat mart - RABWA</option>
-              </select>
-              <select
-                id="filterAttDate"
-                aria-label="Filter Attendance by Date"
-                class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
-              >
-                <option value="ALL">All Dates</option>
-              </select>
-              <select
-                id="filterAttType"
-                aria-label="Filter Attendance by Type"
-                class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
-              >
-                <option value="ALL">All Actions</option>
-                <option value="Check In">Check In</option>
-                <option value="Check Out">Check Out</option>
-              </select>
-              <button
-                id="exportAttBtn"
-                type="button"
-                class="inline-flex items-center gap-1.5 h-[38px] px-4 rounded-xl bg-brand-maroon hover:bg-brand-maroonDark text-white text-[12.5px] font-bold transition-colors cursor-pointer"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                  <polyline points="7 10 12 15 17 10"></polyline>
-                  <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-                Export CSV
-              </button>
-            </div>
-          </div>
-
-          <!-- Summary Pills -->
-          <div id="attSummaryPills" class="grid grid-cols-3 gap-3 max-w-md"></div>
-
-          <!-- Attendance Table -->
-          <div class="overflow-x-auto border border-brand-border/70 rounded-xl">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-brand-beige/60 text-brand-maroon text-[11.5px] font-extrabold uppercase tracking-wider">
-                  <th class="py-3 px-4">Captain Rider</th>
-                  <th class="py-3 px-4">Branch</th>
-                  <th class="py-3 px-4">Action</th>
-                  <th class="py-3 px-4">Timestamp</th>
-                  <th class="py-3 px-4">Selfie</th>
-                  <th class="py-3 px-4">Location</th>
-                </tr>
-              </thead>
-              <tbody id="attTableBody" class="divide-y divide-brand-border/50 text-[13px]"></tbody>
             </table>
           </div>
         </div>
