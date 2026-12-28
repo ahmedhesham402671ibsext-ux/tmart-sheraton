@@ -573,7 +573,6 @@
                 <th class="py-3 px-4">Timestamp</th>
                 <th class="py-3 px-4">Photo</th>
                 <th class="py-3 px-4">Notes</th>
-                <th class="py-3 px-4">Status</th>
               </tr>
             </thead>
             <tbody id="issuesTableBody" class="divide-y divide-brand-border/50 text-[13px]"></tbody>
@@ -1262,7 +1261,7 @@
       if (!filtered.length) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="py-8 text-center text-[13px] text-[#8B7D74]">
+            <td colspan="6" class="py-8 text-center text-[13px] text-[#8B7D74]">
               No matching issues found.
             </td>
           </tr>
@@ -1271,7 +1270,6 @@
       }
 
       tbody.innerHTML = filtered.map((iss) => {
-        const isResolved = iss.status === 'Resolved';
         const hasPhoto = Boolean(iss.photo);
         return `
           <tr class="hover:bg-brand-cream/40 transition-colors">
@@ -1289,11 +1287,6 @@
                 : `<span class="text-[11.5px] text-[#9A9086]">—</span>`}
             </td>
             <td class="py-3 px-4 text-[12px] text-[#6E5E56] max-w-[180px] truncate" title="${escapeHtml(iss.notes || '')}">${escapeHtml(iss.notes || '—')}</td>
-            <td class="py-3 px-4">
-              <button type="button" onclick="toggleIssueStatus('${escapeHtml(iss.id)}')" class="text-[11.5px] font-bold px-2.5 py-1 rounded-full cursor-pointer ${isResolved ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-brand-orange'}">
-                ${isResolved ? 'Resolved' : 'Open'}
-              </button>
-            </td>
           </tr>
         `;
       }).join('');
