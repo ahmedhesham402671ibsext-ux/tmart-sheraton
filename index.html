@@ -574,7 +574,6 @@
                 <th class="py-3 px-4">Photo</th>
                 <th class="py-3 px-4">Notes</th>
                 <th class="py-3 px-4">Status</th>
-                <th class="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody id="issuesTableBody" class="divide-y divide-brand-border/50 text-[13px]"></tbody>
@@ -1263,7 +1262,7 @@
       if (!filtered.length) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="8" class="py-8 text-center text-[13px] text-[#8B7D74]">
+            <td colspan="7" class="py-8 text-center text-[13px] text-[#8B7D74]">
               No matching issues found.
             </td>
           </tr>
@@ -1294,9 +1293,6 @@
               <button type="button" onclick="toggleIssueStatus('${escapeHtml(iss.id)}')" class="text-[11.5px] font-bold px-2.5 py-1 rounded-full cursor-pointer ${isResolved ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-brand-orange'}">
                 ${isResolved ? 'Resolved' : 'Open'}
               </button>
-            </td>
-            <td class="py-3 px-4 text-right">
-              <button type="button" onclick="deleteIssue('${escapeHtml(iss.id)}')" class="text-[12px] font-bold text-red-600 hover:text-red-800 cursor-pointer">Delete</button>
             </td>
           </tr>
         `;
