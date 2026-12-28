@@ -553,7 +553,7 @@
         </div>
 
         <!-- Summary KPI Pills -->
-        <div id="issueSummaryPills" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+        <div id="issueSummaryPills" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3"></div>
 
         <!-- Issues Table -->
         <div class="overflow-x-auto border border-brand-border/70 rounded-xl">
@@ -1202,30 +1202,30 @@
       // Summary Pills
       const openCount = allIssues.filter((i) => i.status !== 'Resolved').length;
       const resolvedCount = allIssues.filter((i) => i.status === 'Resolved').length;
-      const missingCount = allIssues.filter((i) => String(i.issueType).includes('Missing Item')).length;
-      const basketCount = allIssues.filter((i) => i.issueType === 'Basket Not Packed').length;
+      // Summary Pills (Total Issues + All Issue Types)
+      const issueTypesList = [
+        'Missing Item & Delayed',
+        'Missing Item & Cancelled',
+        'Basket Not Packed',
+        'Drink Not Reported to Barista',
+        'Koffee Kulture Delay',
+        'Every Day Delay',
+      ];
 
       pills.innerHTML = `
         <div class="bg-brand-cream/70 border border-brand-border rounded-xl p-3">
           <div class="text-[11px] font-bold text-[#7D6E66]">Total Issues</div>
           <div class="text-[20px] font-extrabold text-brand-maroon">${allIssues.length}</div>
         </div>
-        <div class="bg-orange-50 border border-orange-200 rounded-xl p-3">
-          <div class="text-[11px] font-bold text-brand-orange">Open</div>
-          <div class="text-[20px] font-extrabold text-brand-orange">${openCount}</div>
-        </div>
-        <div class="bg-green-50 border border-green-200 rounded-xl p-3">
-          <div class="text-[11px] font-bold text-green-700">Resolved</div>
-          <div class="text-[20px] font-extrabold text-green-700">${resolvedCount}</div>
-        </div>
-        <div class="bg-white border border-brand-border rounded-xl p-3">
-          <div class="text-[11px] font-bold text-[#7D6E66]">Missing Item</div>
-          <div class="text-[20px] font-extrabold text-brand-maroon">${missingCount}</div>
-        </div>
-        <div class="bg-white border border-brand-border rounded-xl p-3">
-          <div class="text-[11px] font-bold text-[#7D6E66]">Basket Not Packed</div>
-          <div class="text-[20px] font-extrabold text-brand-maroon">${basketCount}</div>
-        </div>
+        ${issueTypesList.map((type) => {
+          const count = allIssues.filter((i) => i.issueType === type).length;
+          return `
+            <div class="bg-white border border-brand-border rounded-xl p-3">
+              <div class="text-[11px] font-bold text-[#7D6E66] truncate" title="${escapeHtml(type)}">${escapeHtml(type)}</div>
+              <div class="text-[20px] font-extrabold text-brand-maroon">${count}</div>
+            </div>
+          `;
+        }).join('')}
       `;
 
       if (!filtered.length) {
