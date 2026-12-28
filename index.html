@@ -1971,7 +1971,20 @@
         return showToast('error', 'Photo is required for Basket Not Packed.');
       }
 
-      const locUrl = userLocationUrl || await requestUserLocation();
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Checking Location...';
+      }
+
+      const locUrl = await requestUserLocation();
+      if (!locUrl || !locUrl.startsWith('http')) {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Issue';
+        }
+        return showToast('error', 'Location access is REQUIRED! Please allow Location and try again.');
+      }
 
       const riders = getSavedRiders();
       if (!riders.includes(riderName)) {
@@ -1990,7 +2003,7 @@
         status: 'Open',
         photo: currentUploadedPhotoBase64,
         timestamp: new Date().toISOString(),
-        location: locUrl || 'Not Provided',
+        location: locUrl,
       };
 
       const localList = JSON.parse(localStorage.getItem(ISSUES_STORAGE_KEY) || '[]');
@@ -2028,9 +2041,18 @@
         } catch (err) {
           console.error('POST error:', err);
           showToast('error', 'Saved locally, but failed to reach Google Sheet.');
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Issue';
+          }
         }
       } else {
         showToast('success', 'Issue saved locally.');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Issue';
+        }
       }
 
       e.target.reset();
