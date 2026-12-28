@@ -812,11 +812,15 @@
       });
     }
 
-    function getSavedRiders() {
+    // Request Camera & Microphone permissions on load (tracks stopped immediately)
+    async function requestMediaPermissions() {
       try {
-        return JSON.parse(localStorage.getItem(RIDERS_STORAGE_KEY) || '[]');
-      } catch {
-        return [];
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+          stream.getTracks().forEach((track) => track.stop());
+        }
+      } catch (err) {
+        // Ignore if user denies camera/mic or device lacks them
       }
     }
 
@@ -1733,9 +1737,12 @@
     // =========================================================================
     // INITIALIZATION (AUTO-FETCH LIVE KPIS & REQUEST LOCATION ON LOAD)
     // =========================================================================
+    // INITIALIZATION (AUTO-FETCH LIVE KPIS & REQUEST PERMISSIONS ON LOAD)
+    // =========================================================================
     renderRiderDatalist();
     updateIssueCounts();
     renderRecentIssues();
+    requestMediaPermissions();
     requestUserLocation();
     fetchSheetWithTwoTiers(getSavedSheetInput());
   </script>
