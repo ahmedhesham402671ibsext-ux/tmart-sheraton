@@ -126,7 +126,7 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
 
     <!-- =========================================================
-         SECTION 1: TMART SHERATON ISSUE FORM (ALL ENGLISH)
+         SECTION 1: TMART ORDERS ISSUE FORM
          ========================================================= -->
     <section id="sectionForm" class="flex justify-center animate-fade-slide">
       <div class="w-full max-w-[470px] bg-white rounded-2xl overflow-hidden shadow-[0_14px_40px_rgba(65,14,14,0.09)] border border-brand-border/60">
@@ -345,7 +345,7 @@
             Dashboard Access
           </h2>
           <p class="text-white/80 text-[13px] font-medium mt-1.5">
-            Protected · Enter PIN to view Sheraton KPIs
+            Protected · Enter PIN to view Tmart KPIs
           </p>
         </div>
         <div class="p-6 sm:p-7">
@@ -379,13 +379,12 @@
     </section>
 
     <!-- =========================================================
-         SECTION 2: SHERATON LIVE KPI & ISSUES DASHBOARD
+         SECTION 2: LIVE KPI & ISSUES DASHBOARD
          ========================================================= -->
     <section id="sectionDashboard" class="hidden space-y-6 animate-fade-slide">
 
-      <!-- Dashboard Top Bar: Daily Pill ONLY + All Dates Dropdown + Toolbar -->
+      <!-- Dashboard Top Bar -->
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <!-- Daily Pill + Date Filter -->
         <div class="flex flex-wrap items-center gap-2.5">
           <div class="px-5 py-2.5 rounded-2xl text-left bg-brand-maroon text-white shadow-sm select-none">
             <div class="text-[13.5px] font-bold leading-tight">Daily</div>
@@ -403,7 +402,6 @@
           </div>
         </div>
 
-        <!-- Toolbar: Status Pill + Sheet URL/ID + Refresh + CSV + Lock -->
         <div class="flex flex-wrap items-center gap-2">
           <div id="sheetStatusBadge" class="inline-flex items-center gap-2 bg-white border border-brand-border rounded-full px-3.5 py-2 text-[12px] font-semibold text-brand-maroon shadow-sm">
             <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-[#9A9086]"></span>
@@ -463,10 +461,8 @@
         </div>
       </div>
 
-      <!-- Dynamic KPI Cards Grid (Zero Fake KPIs) -->
-      <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        <!-- Populated strictly from real sheet columns -->
-      </div>
+      <!-- Dynamic KPI Cards Grid -->
+      <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5"></div>
 
       <!-- Daily KPI Trend Chart Card -->
       <div class="bg-white rounded-2xl shadow-sm border border-brand-border/60 p-5 sm:p-6">
@@ -479,9 +475,7 @@
             </p>
           </div>
 
-          <!-- Multi-Select KPI Dropdown + From/To Range -->
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Chart Date Range: From -> To -->
             <div class="flex flex-wrap items-center gap-1.5 bg-brand-cream/70 border border-brand-border rounded-xl px-2.5 py-1.5">
               <span class="text-[11px] font-bold text-[#7D6E66] uppercase">From</span>
               <select
@@ -519,19 +513,15 @@
               <div
                 id="kpiSelectMenu"
                 class="hidden absolute right-0 mt-2 w-72 max-h-80 overflow-y-auto bg-white border border-brand-border rounded-xl shadow-xl z-30 p-2 space-y-1"
-              >
-                <!-- Populated dynamically from sheet headers -->
-              </div>
+              ></div>
             </div>
           </div>
         </div>
 
-        <!-- Chart Canvas -->
         <div class="relative w-full h-[290px] sm:h-[340px]">
           <canvas id="kpiTrendChart"></canvas>
         </div>
 
-        <!-- Legend pills -->
         <div id="chartLegend" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 mt-4 text-[12px] font-semibold text-brand-maroon"></div>
       </div>
 
@@ -539,9 +529,9 @@
       <div class="bg-white rounded-2xl shadow-sm border border-brand-border/60 p-5 sm:p-6 space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h2 class="text-[17px] font-extrabold text-brand-maroon">Logged Issues — Sheraton Hub</h2>
+            <h2 class="text-[17px] font-extrabold text-brand-maroon">Logged Issues — Tmart Hubs</h2>
             <p class="text-[12px] text-[#7D6E66] mt-0.5">
-              Directly synced with the Tmart Sheraton Issue Form
+              Directly synced with the Tmart Orders Issue Form
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
@@ -643,7 +633,7 @@
       </div>
       <div class="p-5 space-y-4">
         <p class="text-[12.5px] text-[#6E5E56] leading-relaxed">
-          Paste your deployed Google Apps Script <strong>Web App URL</strong> (ending in <code>/exec</code>). It will be saved in your browser so the dashboard fetches live data automatically on every load using direct JSON fetch with a CORS-free JSONP fallback.
+          Paste your deployed Google Apps Script <strong>Web App URL</strong> (ending in <code>/exec</code>). It will be saved in your browser so the dashboard fetches live data automatically on every load.
         </p>
         <div>
           <label for="sheetUrlInput" class="block text-[12px] font-bold text-brand-maroon mb-1.5">
@@ -735,10 +725,25 @@
     const ISSUES_STORAGE_KEY = 'tmart_sheraton_issues';
     const RIDERS_STORAGE_KEY = 'tmart_sheraton_riders';
 
-    // إحداثيات الهب المرجعية: 30°06'16.8"N 31°23'05.2"E
+    // إحداثيات الهب المرجعية الافتراضية (Masaken Sheraton): 30°06'16.8"N 31°23'05.2"E
     const HUB_LAT = 30.104667;
     const HUB_LNG = 31.384778;
     const MAX_DISTANCE_METERS = 300; // النطاق المسموح به لاعتبار المرسل IN
+
+    // خريطة إحداثيات جميع الفروع
+    const BRANCH_COORDS = {
+      'Masaken Sheraton - Abdel Hamid Badwai': { lat: 30.104667, lng: 31.384778 },
+      'talabat mart, Matareya - ain sham 1': { lat: 30.122898, lng: 31.319351 },
+      'Ain Shams - Tlombat Ain Shams': { lat: 30.130861, lng: 31.360944 },
+      'Nasr City - Masaken El Shorouk': { lat: 30.063944, lng: 31.361972 },
+      'Nasr City - El Tayaran': { lat: 30.040028, lng: 31.347500 },
+      'Nasr City - El Hadeeqa El Dawlia': { lat: 30.051722, lng: 31.337583 },
+      'Nasr City - Hay 10': { lat: 30.053500, lng: 31.378472 },
+      'talabat mart - RABWA': { lat: 30.075167, lng: 31.317889 },
+      'Ard El Golf': { lat: 30.075194, lng: 31.340667 },
+      'Nasr City - Madinet El Waha': { lat: 30.037194, lng: 31.377472 },
+      'Heliopolis - Hegaz Square': { lat: 30.113361, lng: 31.354278 },
+    };
 
     let isDashboardUnlocked = sessionStorage.getItem('tmart_sheraton_unlocked') === 'true';
     let currentUploadedPhotoBase64 = '';
@@ -811,7 +816,7 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function formatLocationWithBadge(locUrl) {
+    function formatLocationWithBadge(locUrl, branchName) {
       const url = String(locUrl || '').trim();
       if (!url || !url.startsWith('http')) {
         return `<span class="text-[11.5px] text-[#9A9086]">${escapeHtml(url || '—')}</span>`;
@@ -822,7 +827,11 @@
       }
       const lat = parseFloat(match[1]);
       const lng = parseFloat(match[2]);
-      const distance = Math.round(getDistanceInMeters(lat, lng, HUB_LAT, HUB_LNG));
+      const targetBranch = BRANCH_COORDS[String(branchName || '').trim()];
+      if (!targetBranch) {
+        return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:text-blue-800 underline">Open Map</a>`;
+      }
+      const distance = Math.round(getDistanceInMeters(lat, lng, targetBranch.lat, targetBranch.lng));
       const isIn = distance <= MAX_DISTANCE_METERS;
       const badgeClass = isIn
         ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
@@ -831,7 +840,7 @@
       return `
         <div class="inline-flex items-center gap-1.5">
           <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:text-blue-800 underline">Open Map</a>
-          <span title="${distance}m from Hub" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}">${badgeText}</span>
+          <span title="${distance}m from ${escapeHtml(branchName)}" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}">${badgeText}</span>
         </div>
       `;
     }
@@ -1004,7 +1013,6 @@
       if (!headers || !headers.length || !rows || !rows.length) return false;
       sheetHeaders = headers;
       dashboardData = rows;
-      // Detect numeric KPI columns (exclude date/day and SP IDS columns)
       numericKpiKeys = headers.filter((h) => {
         if (/date|day|month|year|time/i.test(h)) return false;
         if (/^sp\s*ids?$/i.test(h.trim())) return false;
@@ -1024,7 +1032,6 @@
         }
       }
 
-      // Populate date dropdowns
       const dateCol = headers.find((h) => /date|day/i.test(h)) || headers[0];
       const dateFilter = document.getElementById('dashboardDateFilter');
       const fromSel = document.getElementById('chartFromDate');
@@ -1034,7 +1041,6 @@
       if (dateFilter) {
         dateFilter.innerHTML = `<option value="ALL">All Dates</option>` +
           uniqueDates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
-        // Default to the latest available date on load
         if (uniqueDates.length > 0) {
           const latestDate = uniqueDates[uniqueDates.length - 1];
           selectedDateFilter = latestDate;
@@ -1129,7 +1135,6 @@
       setSheetStatus('loading', 'Syncing live sheet...');
 
       try {
-        // Tier 1: Direct fetch JSON
         const sep = targetUrl.includes('?') ? '&' : '?';
         const res = await fetch(`${targetUrl}${sep}t=${Date.now()}`);
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1140,7 +1145,6 @@
         }
         throw new Error('Empty payload');
       } catch (err) {
-        // Tier 2: CORS-free JSONP fallback
         try {
           const data = await fetchGasJsonp(targetUrl);
           if (applyGasPayload(data, 'Apps Script JSONP')) {
@@ -1411,7 +1415,7 @@
                 : `<span class="text-[11.5px] text-[#9A9086]">—</span>`}
             </td>
             <td class="py-3 px-4 whitespace-nowrap">
-              ${formatLocationWithBadge(iss.location)}
+              ${formatLocationWithBadge(iss.location, iss.branch)}
             </td>
             <td class="py-3 px-4 text-[12px] text-[#6E5E56] max-w-[180px] truncate" title="${escapeHtml(iss.notes || '')}">${escapeHtml(iss.notes || '—')}</td>
           </tr>
@@ -1465,7 +1469,6 @@
       else showSection('pin');
     });
 
-    // Inner Form Tabs: Log Issue | Recent
     const formTabLog = document.getElementById('formTabLog');
     const formTabRecent = document.getElementById('formTabRecent');
     const formPanelLog = document.getElementById('formPanelLog');
@@ -1486,7 +1489,6 @@
       renderRecentIssues();
     });
 
-    // PIN Gate
     document.getElementById('pinForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const pinInput = document.getElementById('dashboardPinInput');
@@ -1513,7 +1515,6 @@
       showToast('info', 'Dashboard locked.');
     });
 
-    // Issue Type -> Photo is always visible; Required only for "Basket Not Packed"
     const issueTypeSelect = document.getElementById('issueType');
     const photoRequiredStar = document.getElementById('photoRequiredStar');
     const photoOptionalHint = document.getElementById('photoOptionalHint');
@@ -1559,7 +1560,6 @@
       photoPreviewWrapper.classList.add('hidden');
     });
 
-    // Photo Lightbox Modal
     window.openPhotoModal = function (src, orderId) {
       if (!src || src === 'SHEET_PHOTO') {
         showToast('info', 'Photo was logged in the Google Sheet.');
@@ -1573,7 +1573,6 @@
       document.getElementById('photoModal').classList.add('hidden');
     });
 
-    // Issue Form Submit -> Save locally + POST to Google Sheet 'issue' tab
     document.getElementById('issueForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const branch = document.getElementById('branchName').value;
@@ -1590,10 +1589,8 @@
         return showToast('error', 'Photo is required for Basket Not Packed.');
       }
 
-      // Grab location before submitting if not already captured
       const locUrl = userLocationUrl || await requestUserLocation();
 
-      // Save rider name for autocomplete
       const riders = getSavedRiders();
       if (!riders.includes(riderName)) {
         riders.unshift(riderName);
@@ -1662,9 +1659,6 @@
       if (photoOptionalHint) photoOptionalHint.classList.remove('hidden');
     });
 
-    // =========================================================================
-    // EVENT LISTENERS FOR DASHBOARD CONTROLS & MODALS
-    // =========================================================================
     document.getElementById('dashboardDateFilter').addEventListener('change', (e) => {
       selectedDateFilter = e.target.value;
       renderKPIs();
@@ -1709,7 +1703,6 @@
       fetchSheetWithTwoTiers(getSavedSheetInput());
     });
 
-    // Export Issues CSV
     document.getElementById('exportIssuesBtn').addEventListener('click', () => {
       const issues = getIssues();
       if (!issues.length) return showToast('info', 'No issues to export.');
@@ -1732,12 +1725,11 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'tmart_sheraton_issues.csv';
+      a.download = 'tmart_orders_issues.csv';
       a.click();
       URL.revokeObjectURL(url);
     });
 
-    // API Modal Controls
     document.getElementById('openSheetModalBtn').addEventListener('click', () => {
       document.getElementById('sheetUrlInput').value = getSavedSheetInput();
       document.getElementById('sheetModal').classList.remove('hidden');
@@ -1762,7 +1754,6 @@
       showToast('info', 'Reset to default Apps Script API URL.');
     });
 
-    // CSV Modal Controls
     document.getElementById('openCsvModalBtn').addEventListener('click', () => {
       document.getElementById('csvModal').classList.remove('hidden');
     });
@@ -1798,8 +1789,6 @@
       }
     });
 
-    // =========================================================================
-    // INITIALIZATION (AUTO-FETCH LIVE KPIS & REQUEST LOCATION ON LOAD)
     // =========================================================================
     // INITIALIZATION (AUTO-FETCH LIVE KPIS & REQUEST PERMISSIONS ON LOAD)
     // =========================================================================
