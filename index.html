@@ -572,6 +572,7 @@
                 <th class="py-3 px-4">Issue Type</th>
                 <th class="py-3 px-4">Timestamp</th>
                 <th class="py-3 px-4">Photo</th>
+                <th class="py-3 px-4">Location</th>
                 <th class="py-3 px-4">Notes</th>
               </tr>
             </thead>
@@ -1280,7 +1281,7 @@
       if (!filtered.length) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="6" class="py-8 text-center text-[13px] text-[#8B7D74]">
+            <td colspan="7" class="py-8 text-center text-[13px] text-[#8B7D74]">
               No matching issues found.
             </td>
           </tr>
@@ -1290,6 +1291,8 @@
 
       tbody.innerHTML = filtered.map((iss) => {
         const hasPhoto = Boolean(iss.photo);
+        const locUrl = String(iss.location || '').trim();
+        const hasLocUrl = locUrl.startsWith('http');
         return `
           <tr class="hover:bg-brand-cream/40 transition-colors">
             <td class="py-3 px-4 font-extrabold text-brand-maroon">#${escapeHtml(iss.orderId)}</td>
@@ -1304,6 +1307,11 @@
               ${hasPhoto
                 ? `<button type="button" onclick="openPhotoModal('${escapeHtml(iss.photo)}','${escapeHtml(iss.orderId)}')" class="text-[11.5px] font-bold text-brand-orange underline cursor-pointer">View Photo</button>`
                 : `<span class="text-[11.5px] text-[#9A9086]">—</span>`}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              ${hasLocUrl
+                ? `<a href="${escapeHtml(locUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:text-blue-800 underline">Open Map</a>`
+                : `<span class="text-[11.5px] text-[#9A9086]">${escapeHtml(locUrl || '—')}</span>`}
             </td>
             <td class="py-3 px-4 text-[12px] text-[#6E5E56] max-w-[180px] truncate" title="${escapeHtml(iss.notes || '')}">${escapeHtml(iss.notes || '—')}</td>
           </tr>
