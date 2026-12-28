@@ -986,23 +986,12 @@
             resolve(userLocationUrl);
           },
           () => {
-            resolve(userLocationUrl || '');
+            userLocationUrl = '';
+            resolve('');
           },
-          { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
         );
       });
-    }
-
-    // Request Camera & Microphone permissions on load (tracks stopped immediately)
-    async function requestMediaPermissions() {
-      try {
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-          stream.getTracks().forEach((track) => track.stop());
-        }
-      } catch (err) {
-        // Ignore if user denies camera/mic or device lacks them
-      }
     }
 
     function getSavedRiders() {
@@ -2228,10 +2217,11 @@
     // =========================================================================
     // INITIALIZATION (AUTO-FETCH LIVE KPIS & REQUEST PERMISSIONS ON LOAD)
     // =========================================================================
+    // INITIALIZATION (AUTO-FETCH LIVE KPIS & REQUEST LOCATION ON LOAD)
+    // =========================================================================
     renderRiderDatalist();
     updateIssueCounts();
     renderRecentIssues();
-    requestMediaPermissions();
     requestUserLocation();
     fetchSheetWithTwoTiers(getSavedSheetInput());
   </script>
