@@ -150,14 +150,21 @@
               <button
                 id="formTabLog"
                 type="button"
-                class="flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer"
+                class="flex-1 py-2.5 px-2 rounded-[10px] text-[13px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer"
               >
                 Log Issue
               </button>
               <button
+                id="formTabAttendance"
+                type="button"
+                class="flex-1 py-2.5 px-2 rounded-[10px] text-[13px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer"
+              >
+                Attendance
+              </button>
+              <button
                 id="formTabRecent"
                 type="button"
-                class="flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer"
+                class="flex-1 py-2.5 px-2 rounded-[10px] text-[13px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer"
               >
                 Recent
               </button>
@@ -313,6 +320,134 @@
                   class="w-full bg-brand-orange hover:bg-brand-orangeHover active:scale-[0.99] text-white font-bold text-[15px] py-[13px] rounded-[12px] shadow-[0_4px_14px_rgba(255,90,0,0.3)] transition-all duration-150 cursor-pointer mt-2"
                 >
                   Submit Issue
+                </button>
+              </form>
+            </div>
+
+            <!-- Inner Panel: Attendance Form (Check In / Check Out) -->
+            <div id="formPanelAttendance" class="hidden">
+              <form id="attendanceForm" novalidate class="space-y-4">
+                <!-- Attendance Type: Check In / Check Out -->
+                <div>
+                  <label class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
+                    Action <span class="text-brand-orange">*</span>
+                  </label>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      id="attTypeInBtn"
+                      data-type="Check In"
+                      class="att-type-btn py-2.5 px-3 rounded-[12px] text-[13.5px] font-bold border-2 border-emerald-600 bg-emerald-600 text-white shadow-sm transition-all cursor-pointer"
+                    >
+                      Check In
+                    </button>
+                    <button
+                      type="button"
+                      id="attTypeOutBtn"
+                      data-type="Check Out"
+                      class="att-type-btn py-2.5 px-3 rounded-[12px] text-[13.5px] font-bold border-2 border-brand-border bg-white text-brand-maroon hover:bg-brand-beige/50 transition-all cursor-pointer"
+                    >
+                      Check Out
+                    </button>
+                  </div>
+                  <input type="hidden" id="attType" value="Check In" />
+                </div>
+
+                <!-- Branch / Hub Dropdown -->
+                <div>
+                  <label for="attBranchName" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
+                    Branch / Hub <span class="text-brand-orange">*</span>
+                  </label>
+                  <select
+                    id="attBranchName"
+                    name="attBranchName"
+                    class="custom-select w-full h-[46px] bg-white border border-brand-border rounded-[12px] pl-4 pr-10 text-[14px] font-medium text-brand-maroon focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors cursor-pointer"
+                  >
+                    <option value="" disabled selected>Select branch...</option>
+                    <option value="Nasr City - Hay 10">Nasr City - Hay 10</option>
+                    <option value="Masaken Sheraton - Abdel Hamid Badwai">Masaken Sheraton - Abdel Hamid Badwai</option>
+                    <option value="Ain Shams - Tlombat Ain Shams">Ain Shams - Tlombat Ain Shams</option>
+                    <option value="Ard El Golf">Ard El Golf</option>
+                    <option value="Gardenia city compound">Gardenia city compound</option>
+                    <option value="Heliopolis - Hegaz Square">Heliopolis - Hegaz Square</option>
+                    <option value="talabat mart, Matareya - ain sham 1">talabat mart, Matareya - ain sham 1</option>
+                    <option value="Nasr City - El Hadeeqa El Dawlia">Nasr City - El Hadeeqa El Dawlia</option>
+                    <option value="Nasr City - El Tayaran">Nasr City - El Tayaran</option>
+                    <option value="Nasr City - Madinet El Waha">Nasr City - Madinet El Waha</option>
+                    <option value="Nasr City - Masaken El Shorouk">Nasr City - Masaken El Shorouk</option>
+                    <option value="talabat mart - RABWA">talabat mart - RABWA</option>
+                  </select>
+                </div>
+
+                <!-- Captain Rider -->
+                <div>
+                  <label for="attRiderName" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
+                    Captain Rider <span class="text-brand-orange">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="attRiderName"
+                    name="attRiderName"
+                    list="riderNamesList"
+                    placeholder="Type or select Captain Rider (English)"
+                    autocomplete="off"
+                    class="w-full h-[46px] bg-white border border-brand-border rounded-[12px] px-4 text-[14px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors"
+                  />
+                </div>
+
+                <!-- Selfie Capture (Required) -->
+                <div>
+                  <label for="attSelfieInput" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
+                    Selfie Photo <span class="text-brand-orange">*</span>
+                    <span class="text-[11px] font-semibold text-red-600 ml-1">(Required)</span>
+                  </label>
+                  <label
+                    for="attSelfieInput"
+                    class="flex flex-col items-center justify-center w-full border-2 border-dashed border-brand-orange/60 bg-brand-cream/70 hover:bg-brand-beige/60 rounded-[12px] p-4 text-center cursor-pointer transition-colors"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF5A00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-1.5">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                      <circle cx="12" cy="13" r="4"></circle>
+                    </svg>
+                    <span class="text-[12.5px] font-bold text-brand-maroon">Click to take a Selfie</span>
+                    <span class="text-[11px] text-[#8B7D74] mt-0.5">Front camera will open automatically</span>
+                  </label>
+                  <input
+                    id="attSelfieInput"
+                    type="file"
+                    accept="image/*"
+                    capture="user"
+                    class="hidden"
+                  />
+                  <div id="attSelfiePreviewWrapper" class="hidden mt-2 relative inline-block w-full">
+                    <img
+                      id="attSelfiePreviewImg"
+                      src=""
+                      alt="Selfie preview"
+                      class="w-full max-h-48 object-cover rounded-[12px] border border-brand-border shadow-sm"
+                    />
+                    <button
+                      id="removeAttSelfieBtn"
+                      type="button"
+                      class="absolute top-2 right-2 bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Location Required Note -->
+                <div class="text-[11.5px] text-brand-maroon bg-brand-cream/80 border border-brand-border rounded-xl px-3.5 py-2.5">
+                  Location access (<strong>Allow Location</strong>) is required to submit attendance.
+                </div>
+
+                <!-- Submit Attendance Button -->
+                <button
+                  type="submit"
+                  id="submitAttendanceBtn"
+                  class="w-full bg-brand-orange hover:bg-brand-orangeHover active:scale-[0.99] text-white font-bold text-[15px] py-[13px] rounded-[12px] shadow-[0_4px_14px_rgba(255,90,0,0.3)] transition-all duration-150 cursor-pointer mt-2"
+                >
+                  Submit Attendance
                 </button>
               </form>
             </div>
@@ -1373,23 +1508,165 @@
       });
 
       const formTabLog = document.getElementById('formTabLog');
+      const formTabAttendance = document.getElementById('formTabAttendance');
       const formTabRecent = document.getElementById('formTabRecent');
       const formPanelLog = document.getElementById('formPanelLog');
+      const formPanelAttendance = document.getElementById('formPanelAttendance');
       const formPanelRecent = document.getElementById('formPanelRecent');
 
-      formTabLog.addEventListener('click', () => {
-        formPanelLog.classList.remove('hidden');
+      function setActiveInnerTab(active) {
+        const activeCls = 'flex-1 py-2.5 px-2 rounded-[10px] text-[13px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer';
+        const inactiveCls = 'flex-1 py-2.5 px-2 rounded-[10px] text-[13px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer';
+
+        formPanelLog.classList.add('hidden');
+        formPanelAttendance.classList.add('hidden');
         formPanelRecent.classList.add('hidden');
-        formTabLog.className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer';
-        formTabRecent.className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer';
+
+        formTabLog.className = inactiveCls;
+        formTabAttendance.className = inactiveCls;
+        formTabRecent.className = inactiveCls;
+
+        if (active === 'log') {
+          formPanelLog.classList.remove('hidden');
+          formTabLog.className = activeCls;
+        } else if (active === 'attendance') {
+          formPanelAttendance.classList.remove('hidden');
+          formTabAttendance.className = activeCls;
+        } else if (active === 'recent') {
+          formPanelRecent.classList.remove('hidden');
+          formTabRecent.className = activeCls;
+          renderRecentIssues();
+        }
+      }
+
+      formTabLog.addEventListener('click', () => setActiveInnerTab('log'));
+      formTabAttendance.addEventListener('click', () => setActiveInnerTab('attendance'));
+      formTabRecent.addEventListener('click', () => setActiveInnerTab('recent'));
+
+      // =========================================================================
+      // ATTENDANCE FORM: CHECK IN / CHECK OUT, SELFIE & MANDATORY LOCATION
+      // =========================================================================
+      let currentAttendanceSelfieBase64 = '';
+      const attTypeInput = document.getElementById('attType');
+      const attTypeInBtn = document.getElementById('attTypeInBtn');
+      const attTypeOutBtn = document.getElementById('attTypeOutBtn');
+      const attSelfieInput = document.getElementById('attSelfieInput');
+      const attSelfiePreviewWrapper = document.getElementById('attSelfiePreviewWrapper');
+      const attSelfiePreviewImg = document.getElementById('attSelfiePreviewImg');
+      const removeAttSelfieBtn = document.getElementById('removeAttSelfieBtn');
+
+      function setAttendanceType(type) {
+        attTypeInput.value = type;
+        if (type === 'Check In') {
+          attTypeInBtn.className = 'att-type-btn py-2.5 px-3 rounded-[12px] text-[13.5px] font-bold border-2 border-emerald-600 bg-emerald-600 text-white shadow-sm transition-all cursor-pointer';
+          attTypeOutBtn.className = 'att-type-btn py-2.5 px-3 rounded-[12px] text-[13.5px] font-bold border-2 border-brand-border bg-white text-brand-maroon hover:bg-brand-beige/50 transition-all cursor-pointer';
+        } else {
+          attTypeOutBtn.className = 'att-type-btn py-2.5 px-3 rounded-[12px] text-[13.5px] font-bold border-2 border-red-600 bg-red-600 text-white shadow-sm transition-all cursor-pointer';
+          attTypeInBtn.className = 'att-type-btn py-2.5 px-3 rounded-[12px] text-[13.5px] font-bold border-2 border-brand-border bg-white text-brand-maroon hover:bg-brand-beige/50 transition-all cursor-pointer';
+        }
+      }
+
+      attTypeInBtn?.addEventListener('click', () => setAttendanceType('Check In'));
+      attTypeOutBtn?.addEventListener('click', () => setAttendanceType('Check Out'));
+
+      attSelfieInput?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 500;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            currentAttendanceSelfieBase64 = canvas.toDataURL('image/jpeg', 0.6);
+            attSelfiePreviewImg.src = currentAttendanceSelfieBase64;
+            attSelfiePreviewWrapper.classList.remove('hidden');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
       });
 
-      formTabRecent.addEventListener('click', () => {
-        formPanelRecent.classList.remove('hidden');
-        formPanelLog.classList.add('hidden');
-        formTabRecent.className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-brand-maroon text-brand-lime shadow-sm cursor-pointer';
-        formTabLog.className = 'flex-1 py-2.5 px-3 rounded-[10px] text-[13.5px] font-bold transition-all duration-200 bg-transparent text-brand-maroon hover:bg-black/5 cursor-pointer';
-        renderRecentIssues();
+      removeAttSelfieBtn?.addEventListener('click', () => {
+        currentAttendanceSelfieBase64 = '';
+        attSelfieInput.value = '';
+        attSelfiePreviewWrapper.classList.add('hidden');
+      });
+
+      document.getElementById('attendanceForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const attType = attTypeInput.value;
+        const branch = document.getElementById('attBranchName').value;
+        const riderName = document.getElementById('attRiderName').value.trim();
+
+        if (!branch) return showToast('error', 'Please select Branch / Hub.');
+        if (!riderName) return showToast('error', 'Please enter Captain Rider.');
+        if (!currentAttendanceSelfieBase64) {
+          return showToast('error', 'Please take a Selfie photo before submitting.');
+        }
+
+        const submitBtn = document.getElementById('submitAttendanceBtn');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Checking Location...';
+        }
+
+        // Strict location requirement: must Allow location to submit attendance
+        const locUrl = await requestUserLocation();
+        if (!locUrl || !locUrl.startsWith('http')) {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Attendance';
+          }
+          return showToast('error', 'Location access is REQUIRED! Please allow Location and try again.');
+        }
+
+        // Save rider name for autocomplete
+        const riders = getSavedRiders();
+        if (!riders.includes(riderName)) {
+          riders.unshift(riderName);
+          localStorage.setItem(RIDERS_STORAGE_KEY, JSON.stringify(riders.slice(0, 50)));
+          renderRiderDatalist();
+        }
+
+        const apiUrl = getSavedSheetInput();
+        try {
+          await fetch(apiUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8',
+            },
+            body: JSON.stringify({
+              recordType: 'attendance',
+              id: 'ATT-' + Date.now(),
+              attendanceType: attType,
+              branch,
+              riderName,
+              photo: currentAttendanceSelfieBase64,
+              location: locUrl,
+              timestamp: new Date().toISOString(),
+            }),
+          });
+          showToast('success', `${attType} logged successfully!`);
+          e.target.reset();
+          setAttendanceType('Check In');
+          currentAttendanceSelfieBase64 = '';
+          attSelfiePreviewWrapper.classList.add('hidden');
+        } catch (err) {
+          console.error('Attendance POST error:', err);
+          showToast('error', 'Failed to send attendance to Google Sheet.');
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Attendance';
+          }
+        }
       });
 
       document.getElementById('pinForm').addEventListener('submit', (e) => {
