@@ -526,6 +526,13 @@
               class="h-[38px] w-48 sm:w-56 bg-white border border-brand-border rounded-xl px-3.5 text-[12.5px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:border-brand-orange"
             />
             <select
+              id="filterIssueDate"
+              aria-label="Filter Issues by Date"
+              class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+            >
+              <option value="ALL">All Dates</option>
+            </select>
+            <select
               id="filterIssueType"
               class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
             >
@@ -1187,10 +1194,38 @@
       if (!tbody || !pills) return;
 
       const allIssues = getIssues();
+      const dateSelect = document.getElementById('filterIssueDate');
+
+      // Extract date (YYYY-MM-DD) from issue timestamp
+      const getIssueDateKey = (ts) => {
+        if (!ts) return '';
+        const s = String(ts).trim();
+        const match = s.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (match) return match[1];
+        const d = new Date(s);
+        if (isNaN(d.getTime())) return '';
+        return d.toISOString().slice(0, 10);
+      };
+
+      // Populate date dropdown dynamically while preserving current selection
+      if (dateSelect) {
+        const currentVal = dateSelect.value || 'ALL';
+        const uniqueDates = [...new Set(allIssues.map((i) => getIssueDateKey(i.timestamp)).filter(Boolean))].sort().reverse();
+        dateSelect.innerHTML = `<option value="ALL">All Dates</option>` +
+          uniqueDates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+        dateSelect.value = (currentVal === 'ALL' || uniqueDates.includes(currentVal)) ? currentVal : 'ALL';
+      }
+
+      const dateFilter = dateSelect?.value || 'ALL';
       const search = (document.getElementById('searchIssuesInput')?.value || '').trim().toLowerCase();
       const typeFilter = document.getElementById('filterIssueType')?.value || 'ALL';
 
-      const filtered = allIssues.filter((iss) => {
+      // Filter by selected date first so the summary boxes reflect that day
+      const dateScopedIssues = dateFilter === 'ALL'
+        ? allIssues
+        : allIssues.filter((iss) => getIssueDateKey(iss.timestamp) === dateFilter);
+
+      const filtered = dateScopedIssues.filter((iss) => {
         if (typeFilter !== 'ALL' && iss.issueType !== typeFilter) return false;
         if (search) {
           const hay = `${iss.orderId} ${iss.riderName || ''} ${iss.issueType} ${iss.notes || ''}`.toLowerCase();
@@ -1199,9 +1234,6 @@
         return true;
       });
 
-      // Summary Pills
-      const openCount = allIssues.filter((i) => i.status !== 'Resolved').length;
-      const resolvedCount = allIssues.filter((i) => i.status === 'Resolved').length;
       // Summary Pills (Total Issues + All Issue Types)
       const issueTypesList = [
         'Missing Item & Delayed',
@@ -1215,10 +1247,10 @@
       pills.innerHTML = `
         <div class="bg-brand-cream/70 border border-brand-border rounded-xl p-3">
           <div class="text-[11px] font-bold text-[#7D6E66]">Total Issues</div>
-          <div class="text-[20px] font-extrabold text-brand-maroon">${allIssues.length}</div>
+          <div class="text-[20px] font-extrabold text-brand-maroon">${dateScopedIssues.length}</div>
         </div>
         ${issueTypesList.map((type) => {
-          const count = allIssues.filter((i) => i.issueType === type).length;
+          const count = dateScopedIssues.filter((i) => i.issueType === type).length;
           return `
             <div class="bg-white border border-brand-border rounded-xl p-3">
               <div class="text-[11px] font-bold text-[#7D6E66] truncate" title="${escapeHtml(type)}">${escapeHtml(type)}</div>
@@ -1571,6 +1603,7 @@
     });
 
     document.getElementById('searchIssuesInput').addEventListener('input', renderIssuesDashboard);
+    document.getElementById('filterIssueDate').addEventListener('change', renderIssuesDashboard);
     document.getElementById('filterIssueType').addEventListener('change', renderIssuesDashboard);
     document.getElementById('refreshSheetBtn').addEventListener('click', () => {
       fetchSheetWithTwoTiers(getSavedSheetInput());
