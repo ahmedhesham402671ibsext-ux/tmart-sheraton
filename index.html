@@ -866,7 +866,7 @@
       'Heliopolis - Hegaz Square': { lat: 30.113361, lng: 31.354278 },
     };
 
-    let isDashboardUnlocked = sessionStorage.getItem('tmart_sheraton_unlocked') === 'true';
+    let isDashboardUnlocked = false;
     let currentUploadedPhotoBase64 = '';
     let userLocationUrl = '';
     let dashboardData = [];
@@ -1693,13 +1693,17 @@
       }
     }
 
-    navFormBtn.addEventListener('click', () => showSection('form'));
+    navFormBtn.addEventListener('click', () => {
+      isDashboardUnlocked = false;
+      showSection('form');
+    });
     navDashboardBtn.addEventListener('click', () => {
-      if (isDashboardUnlocked) {
-        showSection('dashboard');
-      } else {
-        showSection('pin');
-      }
+      isDashboardUnlocked = false;
+      showSection('pin');
+    });
+    document.getElementById('jumpToDashboardBtn').addEventListener('click', () => {
+      isDashboardUnlocked = false;
+      showSection('pin');
     });
     document.getElementById('jumpToDashboardBtn').addEventListener('click', () => {
       if (isDashboardUnlocked) showSection('dashboard');
@@ -1872,7 +1876,6 @@
       const errMsg = document.getElementById('pinErrorMsg');
       if (pinInput.value.trim() === DASHBOARD_PIN) {
         isDashboardUnlocked = true;
-        sessionStorage.setItem('tmart_sheraton_unlocked', 'true');
         errMsg.classList.add('hidden');
         pinInput.value = '';
         showSection('dashboard');
@@ -1887,7 +1890,6 @@
 
     document.getElementById('lockDashboardBtn').addEventListener('click', () => {
       isDashboardUnlocked = false;
-      sessionStorage.removeItem('tmart_sheraton_unlocked');
       showSection('pin');
       showToast('info', 'Dashboard locked.');
     });
