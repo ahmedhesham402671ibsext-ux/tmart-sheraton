@@ -901,6 +901,11 @@
     const HUB_LAT = 30.104667;
     const HUB_LNG = 31.384778;
     const MAX_DISTANCE_METERS = 300; // النطاق المسموح به لاعتبار المرسل IN
+    const EXEMPT_RIDERS = ['CR. Ahmed Hesham', 'CR. kerolos']; // كباتن متنقلين (بدون لوكيشن أو IN/OUT)
+
+    function isExemptRider(riderName) {
+      return EXEMPT_RIDERS.includes(String(riderName || '').trim());
+    }
 
     // خريطة إحداثيات جميع الفروع
     const BRANCH_COORDS = {
@@ -986,10 +991,10 @@
         Math.sin(dLat / 2) * Math.sin(dLat / 2) +
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
         Math.sin(dLng / 2) * Math.sin(dLng / 2);
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-
-    function formatLocationWithBadge(locUrl, branchName) {
+    function formatLocationWithBadge(locUrl, branchName, riderName) {
+      if (isExemptRider(riderName)) {
+        return `<span class="text-[11.5px] font-semibold text-[#9A9086]">—</span>`;
+      }
       const url = String(locUrl || '').trim();
       if (!url || !url.startsWith('http')) {
         return `<span class="text-[11.5px] text-[#9A9086]">${escapeHtml(url || '—')}</span>`;
@@ -1614,7 +1619,7 @@
                 : `<span class="text-[11.5px] text-[#9A9086]">—</span>`}
             </td>
             <td class="py-3 px-4 whitespace-nowrap">
-              ${formatLocationWithBadge(iss.location, iss.branch)}
+              ${formatLocationWithBadge(iss.location, iss.branch, iss.riderName)}
             </td>
             <td class="py-3 px-4 text-[12px] text-[#6E5E56] max-w-[180px] truncate" title="${escapeHtml(iss.notes || '')}">${escapeHtml(iss.notes || '—')}</td>
           </tr>
@@ -1728,7 +1733,7 @@
                 : `<span class="text-[11.5px] text-[#9A9086]">—</span>`}
             </td>
             <td class="py-3 px-4 whitespace-nowrap">
-              ${formatLocationWithBadge(a.location, a.branch)}
+              ${formatLocationWithBadge(a.location, a.branch, a.riderName)}
             </td>
           </tr>
         `;
@@ -1890,18 +1895,28 @@
       }
 
       const submitBtn = document.getElementById('submitAttendanceBtn');
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Checking Location...';
-      }
+      const exempt = isExemptRider(riderName);
+      let locUrl = '';
 
-      const locUrl = await requestUserLocation();
-      if (!locUrl || !locUrl.startsWith('http')) {
+      if (!exempt) {
         if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Submit Attendance';
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Checking Location...';
         }
-        return showToast('error', 'Location access is REQUIRED! Please allow Location and try again.');
+
+        locUrl = await requestUserLocation();
+        if (!locUrl || !locUrl.startsWith('http')) {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Attendance';
+          }
+          return showToast('error', 'Location access is REQUIRED! Please allow Location and try again.');
+        }
+      } else {
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Submitting...';
+        }
       }
 
       const riders = getSavedRiders();
@@ -2052,13 +2067,18 @@
         submitBtn.textContent = 'Submitting...';
       }
 
-      const locUrl = await requestUserLocation();
-      if (!locUrl || !locUrl.startsWith('http')) {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = 'Submit Issue';
+      const exempt = isExemptRider(riderName);
+      let locUrl = '';
+
+      if (!exempt) {
+        locUrl = await requestUserLocation();
+        if (!locUrl || !locUrl.startsWith('http')) {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Issue';
+          }
+          return showToast('error', 'Location access is REQUIRED! Please allow Location and try again.');
         }
-        return showToast('error', 'Location access is REQUIRED! Please allow Location and try again.');
       }
 
       const riders = getSavedRiders();
