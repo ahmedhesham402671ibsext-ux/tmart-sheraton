@@ -845,6 +845,7 @@
     const SHEET_URL_KEY = 'tmart_sheraton_gas_api_url';
     const ISSUES_STORAGE_KEY = 'tmart_sheraton_issues';
     const RIDERS_STORAGE_KEY = 'tmart_sheraton_riders';
+    const LOCKED_RIDER_KEY = 'tmart_sheraton_locked_rider';
 
     // إحداثيات الهب المرجعية الافتراضية (Masaken Sheraton): 30°06'16.8"N 31°23'05.2"E
     const HUB_LAT = 30.104667;
@@ -995,6 +996,27 @@
       } catch {
         return [];
       }
+    }
+
+    function applyLockedRiderName() {
+      const lockedName = (localStorage.getItem(LOCKED_RIDER_KEY) || '').trim();
+      if (!lockedName) return;
+      ['riderName', 'attRiderName'].forEach((id) => {
+        const input = document.getElementById(id);
+        if (!input) return;
+        input.value = lockedName;
+        input.readOnly = true;
+        input.classList.add('bg-brand-cream/70', 'cursor-not-allowed');
+      });
+    }
+
+    function lockRiderName(name) {
+      const clean = String(name || '').trim();
+      if (!clean) return;
+      if (!localStorage.getItem(LOCKED_RIDER_KEY)) {
+        localStorage.setItem(LOCKED_RIDER_KEY, clean);
+      }
+      applyLockedRiderName();
     }
 
     function renderRiderDatalist() {
@@ -1834,6 +1856,7 @@
         localStorage.setItem(RIDERS_STORAGE_KEY, JSON.stringify(riders.slice(0, 50)));
         renderRiderDatalist();
       }
+      lockRiderName(riderName);
 
       const apiUrl = getSavedSheetInput();
       try {
@@ -1856,6 +1879,7 @@
         });
         showToast('success', `${attType} logged successfully!`);
         e.target.reset();
+        applyLockedRiderName();
         setAttendanceType('Check In');
         currentAttendanceSelfieBase64 = '';
         attSelfiePreviewWrapper.classList.add('hidden');
@@ -1989,6 +2013,7 @@
         localStorage.setItem(RIDERS_STORAGE_KEY, JSON.stringify(riders.slice(0, 50)));
         renderRiderDatalist();
       }
+      lockRiderName(riderName);
 
       const newIssue = {
         id: 'ISS-' + Date.now(),
@@ -2053,6 +2078,7 @@
       }
 
       e.target.reset();
+      applyLockedRiderName();
       currentUploadedPhotoBase64 = '';
       photoPreviewWrapper.classList.add('hidden');
       if (photoRequiredStar) photoRequiredStar.classList.add('hidden');
@@ -2229,6 +2255,7 @@
     // INITIALIZATION (AUTO-FETCH LIVE KPIS & REQUEST LOCATION ON LOAD)
     // =========================================================================
     renderRiderDatalist();
+    applyLockedRiderName();
     updateIssueCounts();
     renderRecentIssues();
     requestUserLocation();
