@@ -588,6 +588,13 @@
               <option value="tmart, Nasr City - Omarat El Tawfiq">tmart, Nasr City - Omarat El Tawfiq</option>
             </select>
             <select
+              id="filterAttRider"
+              aria-label="Filter Attendance by Captain Rider"
+              class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+            >
+              <option value="ALL">All Captain Riders</option>
+            </select>
+            <select
               id="filterAttDate"
               aria-label="Filter Attendance by Date"
               class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
@@ -1546,6 +1553,7 @@
 
       const allAtt = sheetAttendance || [];
       const dateSelect = document.getElementById('filterAttDate');
+      const riderSelect = document.getElementById('filterAttRider');
 
       const getDateKey = (ts) => {
         if (!ts) return '';
@@ -1557,6 +1565,14 @@
         return d.toISOString().slice(0, 10);
       };
 
+      if (riderSelect) {
+        const currentRider = riderSelect.value || 'ALL';
+        const uniqueRiders = [...new Set(allAtt.map((a) => String(a.riderName || '').trim()).filter(Boolean))].sort();
+        riderSelect.innerHTML = `<option value="ALL">All Captain Riders</option>` +
+          uniqueRiders.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+        riderSelect.value = (currentRider === 'ALL' || uniqueRiders.includes(currentRider)) ? currentRider : 'ALL';
+      }
+
       if (dateSelect) {
         const currentVal = dateSelect.value || 'ALL';
         const uniqueDates = [...new Set(allAtt.map((a) => getDateKey(a.timestamp)).filter(Boolean))].sort().reverse();
@@ -1566,6 +1582,7 @@
       }
 
       const dateFilter = dateSelect?.value || 'ALL';
+      const riderFilter = riderSelect?.value || 'ALL';
       const search = (document.getElementById('searchAttInput')?.value || '').trim().toLowerCase();
       const branchFilter = document.getElementById('filterAttBranch')?.value || 'ALL';
       const typeFilter = document.getElementById('filterAttType')?.value || 'ALL';
@@ -1576,6 +1593,7 @@
 
       const filtered = dateScoped.filter((a) => {
         if (branchFilter !== 'ALL' && a.branch !== branchFilter) return false;
+        if (riderFilter !== 'ALL' && String(a.riderName || '').trim() !== riderFilter) return false;
         if (typeFilter !== 'ALL' && a.type !== typeFilter) return false;
         if (search) {
           const hay = `${a.riderName || ''} ${a.branch || ''} ${a.type || ''}`.toLowerCase();
@@ -2085,6 +2103,7 @@
 
     document.getElementById('searchAttInput')?.addEventListener('input', renderAttendanceDashboard);
     document.getElementById('filterAttBranch')?.addEventListener('change', renderAttendanceDashboard);
+    document.getElementById('filterAttRider')?.addEventListener('change', renderAttendanceDashboard);
     document.getElementById('filterAttDate')?.addEventListener('change', renderAttendanceDashboard);
     document.getElementById('filterAttType')?.addEventListener('change', renderAttendanceDashboard);
 
