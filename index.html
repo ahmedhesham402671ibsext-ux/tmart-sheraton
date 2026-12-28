@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tmart Sheraton Issue &amp; Live KPI Dashboard | talabat</title>
+  <title>Tmart Orders Issue &amp; Live KPI Dashboard | talabat</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js CDN -->
@@ -91,7 +91,7 @@
         </div>
         <div>
           <h1 class="text-white text-[16px] sm:text-[18px] font-extrabold leading-tight">
-            Tmart Sheraton
+            Tmart Orders Issue
           </h1>
           <p class="text-white/70 text-[11px] font-medium hidden sm:block">
             Issue Logger &amp; Live KPI Dashboard
@@ -136,10 +136,10 @@
             talabat
           </div>
           <h2 class="text-white text-[22px] sm:text-[24px] font-extrabold leading-tight tracking-tight">
-            Tmart Sheraton Issue
+            Tmart Orders Issue
           </h2>
           <p class="text-white/80 text-[13px] font-medium mt-1.5">
-            Live: Sheraton Hub · Issue Logging Portal
+            Live: Multi-Hub · Issue Logging Portal
           </p>
         </div>
 
@@ -166,6 +166,32 @@
           <!-- Inner Panel: Log Issue Form -->
           <div id="formPanelLog">
             <form id="issueForm" novalidate class="space-y-4">
+              <!-- Branch / Hub Dropdown -->
+              <div>
+                <label for="branchName" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
+                  Branch / Hub <span class="text-brand-orange">*</span>
+                </label>
+                <select
+                  id="branchName"
+                  name="branchName"
+                  class="custom-select w-full h-[46px] bg-white border border-brand-border rounded-[12px] pl-4 pr-10 text-[14px] font-medium text-brand-maroon focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors cursor-pointer"
+                >
+                  <option value="" disabled selected>Select branch...</option>
+                  <option value="Nasr City - Hay 10">Nasr City - Hay 10</option>
+                  <option value="Masaken Sheraton - Abdel Hamid Badwai">Masaken Sheraton - Abdel Hamid Badwai</option>
+                  <option value="Ain Shams - Tlombat Ain Shams">Ain Shams - Tlombat Ain Shams</option>
+                  <option value="Ard El Golf">Ard El Golf</option>
+                  <option value="Gardenia city compound">Gardenia city compound</option>
+                  <option value="Heliopolis - Hegaz Square">Heliopolis - Hegaz Square</option>
+                  <option value="talabat mart, Matareya - ain sham 1">talabat mart, Matareya - ain sham 1</option>
+                  <option value="Nasr City - El Hadeeqa El Dawlia">Nasr City - El Hadeeqa El Dawlia</option>
+                  <option value="Nasr City - El Tayaran">Nasr City - El Tayaran</option>
+                  <option value="Nasr City - Madinet El Waha">Nasr City - Madinet El Waha</option>
+                  <option value="Nasr City - Masaken El Shorouk">Nasr City - Masaken El Shorouk</option>
+                  <option value="talabat mart - RABWA">talabat mart - RABWA</option>
+                </select>
+              </div>
+
               <!-- Order ID -->
               <div>
                 <label for="orderId" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
@@ -522,9 +548,28 @@
             <input
               id="searchIssuesInput"
               type="text"
-              placeholder="Search Order ID or Rider..."
+              placeholder="Search Order ID, Rider or Branch..."
               class="h-[38px] w-48 sm:w-56 bg-white border border-brand-border rounded-xl px-3.5 text-[12.5px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:border-brand-orange"
             />
+            <select
+              id="filterIssueBranch"
+              aria-label="Filter Issues by Branch"
+              class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+            >
+              <option value="ALL">All Branches</option>
+              <option value="Nasr City - Hay 10">Nasr City - Hay 10</option>
+              <option value="Masaken Sheraton - Abdel Hamid Badwai">Masaken Sheraton - Abdel Hamid Badwai</option>
+              <option value="Ain Shams - Tlombat Ain Shams">Ain Shams - Tlombat Ain Shams</option>
+              <option value="Ard El Golf">Ard El Golf</option>
+              <option value="Gardenia city compound">Gardenia city compound</option>
+              <option value="Heliopolis - Hegaz Square">Heliopolis - Hegaz Square</option>
+              <option value="talabat mart, Matareya - ain sham 1">talabat mart, Matareya - ain sham 1</option>
+              <option value="Nasr City - El Hadeeqa El Dawlia">Nasr City - El Hadeeqa El Dawlia</option>
+              <option value="Nasr City - El Tayaran">Nasr City - El Tayaran</option>
+              <option value="Nasr City - Madinet El Waha">Nasr City - Madinet El Waha</option>
+              <option value="Nasr City - Masaken El Shorouk">Nasr City - Masaken El Shorouk</option>
+              <option value="talabat mart - RABWA">talabat mart - RABWA</option>
+            </select>
             <select
               id="filterIssueDate"
               aria-label="Filter Issues by Date"
@@ -568,6 +613,7 @@
             <thead>
               <tr class="bg-brand-beige/60 text-brand-maroon text-[11.5px] font-extrabold uppercase tracking-wider">
                 <th class="py-3 px-4">Order ID</th>
+                <th class="py-3 px-4">Branch</th>
                 <th class="py-3 px-4">Captain Rider</th>
                 <th class="py-3 px-4">Issue Type</th>
                 <th class="py-3 px-4">Timestamp</th>
@@ -1051,6 +1097,7 @@
         sheetIssues = payload.issues.map((iss) => ({
           id: iss.id || ('ISS-' + Math.random().toString(36).slice(2, 8)),
           orderId: iss.orderId || '',
+          branch: iss.branch || '',
           riderName: iss.riderName || '',
           issueType: iss.issueType || '',
           notes: iss.notes || '',
@@ -1292,6 +1339,7 @@
 
       const dateFilter = dateSelect?.value || 'ALL';
       const search = (document.getElementById('searchIssuesInput')?.value || '').trim().toLowerCase();
+      const branchFilter = document.getElementById('filterIssueBranch')?.value || 'ALL';
       const typeFilter = document.getElementById('filterIssueType')?.value || 'ALL';
 
       const dateScopedIssues = dateFilter === 'ALL'
@@ -1299,9 +1347,10 @@
         : allIssues.filter((iss) => getIssueDateKey(iss.timestamp) === dateFilter);
 
       const filtered = dateScopedIssues.filter((iss) => {
+        if (branchFilter !== 'ALL' && iss.branch !== branchFilter) return false;
         if (typeFilter !== 'ALL' && iss.issueType !== typeFilter) return false;
         if (search) {
-          const hay = `${iss.orderId} ${iss.riderName || ''} ${iss.issueType} ${iss.notes || ''}`.toLowerCase();
+          const hay = `${iss.orderId} ${iss.branch || ''} ${iss.riderName || ''} ${iss.issueType} ${iss.notes || ''}`.toLowerCase();
           if (!hay.includes(search)) return false;
         }
         return true;
@@ -1335,7 +1384,7 @@
       if (!filtered.length) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="7" class="py-8 text-center text-[13px] text-[#8B7D74]">
+            <td colspan="8" class="py-8 text-center text-[13px] text-[#8B7D74]">
               No matching issues found.
             </td>
           </tr>
@@ -1348,6 +1397,7 @@
         return `
           <tr class="hover:bg-brand-cream/40 transition-colors">
             <td class="py-3 px-4 font-extrabold text-brand-maroon">#${escapeHtml(iss.orderId)}</td>
+            <td class="py-3 px-4 font-semibold text-[12px] text-[#6E5E56]">${escapeHtml(iss.branch || '—')}</td>
             <td class="py-3 px-4 font-semibold">${escapeHtml(iss.riderName || '—')}</td>
             <td class="py-3 px-4">
               <span class="inline-block bg-brand-beige/70 text-brand-maroon text-[11.5px] font-bold px-2.5 py-1 rounded-lg">
@@ -1526,11 +1576,13 @@
     // Issue Form Submit -> Save locally + POST to Google Sheet 'issue' tab
     document.getElementById('issueForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const branch = document.getElementById('branchName').value;
       const orderId = document.getElementById('orderId').value.trim();
       const riderName = document.getElementById('riderName').value.trim();
       const issueType = issueTypeSelect.value;
       const notes = document.getElementById('issueNotes').value.trim();
 
+      if (!branch) return showToast('error', 'Please select Branch / Hub.');
       if (!orderId) return showToast('error', 'Please enter Order ID.');
       if (!riderName) return showToast('error', 'Please enter Captain Rider.');
       if (!issueType) return showToast('error', 'Please select Issue Type.');
@@ -1551,6 +1603,7 @@
 
       const newIssue = {
         id: 'ISS-' + Date.now(),
+        branch,
         orderId,
         riderName,
         issueType,
@@ -1581,6 +1634,7 @@
             },
             body: JSON.stringify({
               id: newIssue.id,
+              branch: newIssue.branch,
               orderId: newIssue.orderId,
               riderName: newIssue.riderName,
               issueType: newIssue.issueType,
@@ -1648,6 +1702,7 @@
     });
 
     document.getElementById('searchIssuesInput').addEventListener('input', renderIssuesDashboard);
+    document.getElementById('filterIssueBranch').addEventListener('change', renderIssuesDashboard);
     document.getElementById('filterIssueDate').addEventListener('change', renderIssuesDashboard);
     document.getElementById('filterIssueType').addEventListener('change', renderIssuesDashboard);
     document.getElementById('refreshSheetBtn').addEventListener('click', () => {
@@ -1658,10 +1713,11 @@
     document.getElementById('exportIssuesBtn').addEventListener('click', () => {
       const issues = getIssues();
       if (!issues.length) return showToast('info', 'No issues to export.');
-      const header = ['ID', 'Order ID', 'Captain Rider', 'Issue Type', 'Notes', 'Has Photo', 'Timestamp', 'Location'];
+      const header = ['ID', 'Order ID', 'Branch', 'Captain Rider', 'Issue Type', 'Notes', 'Has Photo', 'Timestamp', 'Location'];
       const rows = issues.map((i) => [
         i.id,
         i.orderId,
+        i.branch || '',
         i.riderName || '',
         i.issueType,
         (i.notes || '').replace(/\n/g, ' '),
