@@ -1560,6 +1560,8 @@
         if (photoRequiredStar) photoRequiredStar.classList.add('hidden');
         if (photoRequiredHint) photoRequiredHint.classList.add('hidden');
         if (photoOptionalHint) photoOptionalHint.classList.remove('hidden');
+      });
+
       document.getElementById('dashboardDateFilter')?.addEventListener('change', (e) => {
         selectedDateFilter = e.target.value;
         renderKPIs();
@@ -1633,7 +1635,30 @@
         URL.revokeObjectURL(url);
       });
 
-      document.getElementById('openSheetModalBtn').addEventListener('click', () => {
+      document.getElementById('openSheetModalBtn')?.addEventListener('click', () => {
+        document.getElementById('sheetUrlInput').value = getSavedSheetInput();
+        document.getElementById('sheetModal')?.classList.remove('hidden');
+      });
+      ['closeSheetModalBtn', 'cancelSheetModalBtn'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('click', () => {
+          document.getElementById('sheetModal')?.classList.add('hidden');
+        });
+      });
+      document.getElementById('saveSheetUrlBtn')?.addEventListener('click', () => {
+        const val = document.getElementById('sheetUrlInput').value.trim();
+        if (!val) return showToast('error', 'Please enter a valid Apps Script /exec URL.');
+        localStorage.setItem(SHEET_URL_KEY, val);
+        document.getElementById('sheetModal')?.classList.add('hidden');
+        fetchSheetWithTwoTiers(val);
+      });
+      document.getElementById('clearSheetUrlBtn')?.addEventListener('click', () => {
+        localStorage.removeItem(SHEET_URL_KEY);
+        document.getElementById('sheetUrlInput').value = DEFAULT_GAS_API_URL;
+        document.getElementById('sheetModal')?.classList.add('hidden');
+        fetchSheetWithTwoTiers(DEFAULT_GAS_API_URL);
+        showToast('info', 'Reset to default Apps Script API URL.');
+      });
+
       document.getElementById('openCsvModalBtn')?.addEventListener('click', () => {
         document.getElementById('csvModal')?.classList.remove('hidden');
       });
@@ -1642,37 +1667,14 @@
           document.getElementById('csvModal')?.classList.add('hidden');
         });
       });
-      document.getElementById('saveSheetUrlBtn').addEventListener('click', () => {
-        const val = document.getElementById('sheetUrlInput').value.trim();
-        if (!val) return showToast('error', 'Please enter a valid Apps Script /exec URL.');
-        localStorage.setItem(SHEET_URL_KEY, val);
-        document.getElementById('sheetModal').classList.add('hidden');
-        fetchSheetWithTwoTiers(val);
-      });
-      document.getElementById('clearSheetUrlBtn').addEventListener('click', () => {
-        localStorage.removeItem(SHEET_URL_KEY);
-        document.getElementById('sheetUrlInput').value = DEFAULT_GAS_API_URL;
-        document.getElementById('sheetModal').classList.add('hidden');
-        fetchSheetWithTwoTiers(DEFAULT_GAS_API_URL);
-        showToast('info', 'Reset to default Apps Script API URL.');
-      });
-
-      document.getElementById('openCsvModalBtn').addEventListener('click', () => {
-        document.getElementById('csvModal').classList.remove('hidden');
-      });
-      ['closeCsvModalBtn', 'cancelCsvModalBtn'].forEach((id) => {
-        document.getElementById(id).addEventListener('click', () => {
-          document.getElementById('csvModal').classList.add('hidden');
-        });
-      });
-      document.getElementById('manualCsvInput').addEventListener('change', (e) => {
+      document.getElementById('manualCsvInput')?.addEventListener('change', (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = (ev) => {
           const matrix = parseCSV(String(ev.target.result || ''));
           if (applyMatrixData(matrix, 'Manual CSV Upload')) {
-            document.getElementById('csvModal').classList.add('hidden');
+            document.getElementById('csvModal')?.classList.add('hidden');
             showToast('success', 'CSV loaded successfully.');
           } else {
             showToast('error', 'Could not detect valid KPI rows in CSV.');
@@ -1680,12 +1682,12 @@
         };
         reader.readAsText(file);
       });
-      document.getElementById('applyPasteCsvBtn').addEventListener('click', () => {
+      document.getElementById('applyPasteCsvBtn')?.addEventListener('click', () => {
         const txt = document.getElementById('pasteCsvTextarea').value.trim();
         if (!txt) return showToast('error', 'Please paste CSV content first.');
         const matrix = parseCSV(txt);
         if (applyMatrixData(matrix, 'Pasted CSV')) {
-          document.getElementById('csvModal').classList.add('hidden');
+          document.getElementById('csvModal')?.classList.add('hidden');
           showToast('success', 'CSV loaded successfully.');
         } else {
           showToast('error', 'Could not detect valid KPI rows in pasted text.');
