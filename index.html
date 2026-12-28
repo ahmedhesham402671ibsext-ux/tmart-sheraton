@@ -991,6 +991,9 @@
         Math.sin(dLat / 2) * Math.sin(dLat / 2) +
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
         Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
     function formatLocationWithBadge(locUrl, branchName, riderName) {
       if (isExemptRider(riderName)) {
         return `<span class="text-[11.5px] font-semibold text-[#9A9086]">—</span>`;
