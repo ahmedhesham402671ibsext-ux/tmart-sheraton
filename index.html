@@ -656,6 +656,93 @@
           </div>
         </div>
 
+        <!-- Attendance Review — Separate Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-brand-border/60 p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-[17px] font-extrabold text-brand-maroon">Attendance Review</h2>
+              <p class="text-[12px] text-[#7D6E66] mt-0.5">
+                Directly synced with the Attendance tab (Check In &amp; Check Out)
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <input
+                id="searchAttInput"
+                type="text"
+                placeholder="Search Rider or Branch..."
+                class="h-[38px] w-48 sm:w-56 bg-white border border-brand-border rounded-xl px-3.5 text-[12.5px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:border-brand-orange"
+              />
+              <select
+                id="filterAttBranch"
+                aria-label="Filter Attendance by Branch"
+                class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+              >
+                <option value="ALL">All Branches</option>
+                <option value="Nasr City - Hay 10">Nasr City - Hay 10</option>
+                <option value="Masaken Sheraton - Abdel Hamid Badwai">Masaken Sheraton - Abdel Hamid Badwai</option>
+                <option value="Ain Shams - Tlombat Ain Shams">Ain Shams - Tlombat Ain Shams</option>
+                <option value="Ard El Golf">Ard El Golf</option>
+                <option value="Gardenia city compound">Gardenia city compound</option>
+                <option value="Heliopolis - Hegaz Square">Heliopolis - Hegaz Square</option>
+                <option value="talabat mart, Matareya - ain sham 1">talabat mart, Matareya - ain sham 1</option>
+                <option value="Nasr City - El Hadeeqa El Dawlia">Nasr City - El Hadeeqa El Dawlia</option>
+                <option value="Nasr City - El Tayaran">Nasr City - El Tayaran</option>
+                <option value="Nasr City - Madinet El Waha">Nasr City - Madinet El Waha</option>
+                <option value="Nasr City - Masaken El Shorouk">Nasr City - Masaken El Shorouk</option>
+                <option value="talabat mart - RABWA">talabat mart - RABWA</option>
+              </select>
+              <select
+                id="filterAttDate"
+                aria-label="Filter Attendance by Date"
+                class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+              >
+                <option value="ALL">All Dates</option>
+              </select>
+              <select
+                id="filterAttType"
+                aria-label="Filter Attendance by Type"
+                class="custom-select h-[38px] bg-white border border-brand-border rounded-xl pl-3.5 pr-9 text-[12.5px] font-semibold text-brand-maroon focus:outline-none focus:border-brand-orange cursor-pointer"
+              >
+                <option value="ALL">All Actions</option>
+                <option value="Check In">Check In</option>
+                <option value="Check Out">Check Out</option>
+              </select>
+              <button
+                id="exportAttBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 h-[38px] px-4 rounded-xl bg-brand-maroon hover:bg-brand-maroonDark text-white text-[12.5px] font-bold transition-colors cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- Summary Pills -->
+          <div id="attSummaryPills" class="grid grid-cols-3 gap-3 max-w-md"></div>
+
+          <!-- Attendance Table -->
+          <div class="overflow-x-auto border border-brand-border/70 rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-brand-beige/60 text-brand-maroon text-[11.5px] font-extrabold uppercase tracking-wider">
+                  <th class="py-3 px-4">Captain Rider</th>
+                  <th class="py-3 px-4">Branch</th>
+                  <th class="py-3 px-4">Action</th>
+                  <th class="py-3 px-4">Timestamp</th>
+                  <th class="py-3 px-4">Selfie</th>
+                  <th class="py-3 px-4">Location</th>
+                </tr>
+              </thead>
+              <tbody id="attTableBody" class="divide-y divide-brand-border/50 text-[13px]"></tbody>
+            </table>
+          </div>
+        </div>
+
       </section>
     </main>
 
@@ -796,6 +883,7 @@
       let chartToDateIdx = 0;
       let kpiTrendChartInstance = null;
       let sheetIssues = [];
+      let sheetAttendance = [];
 
       const CHART_COLORS = ['#FF5A00', '#410E0E', '#00A859', '#0066CC', '#D97706', '#7C3AED', '#DC2626', '#0891B2'];
 
@@ -1156,11 +1244,24 @@
           renderIssuesDashboard();
           updatedIssues = true;
         }
+        if (payload && Array.isArray(payload.attendance)) {
+          sheetAttendance = payload.attendance.map((att) => ({
+            id: att.id || ('ATT-' + Math.random().toString(36).slice(2, 8)),
+            type: att.type || 'Check In',
+            riderName: att.riderName || '',
+            branch: att.branch || '',
+            selfieUrl: att.selfieUrl || '',
+            location: att.location || '',
+            timestamp: att.timestamp || ''
+          }));
+          renderAttendanceDashboard();
+          updatedIssues = true;
+        }
         if (payload && Array.isArray(payload.headers) && Array.isArray(payload.rows) && payload.rows.length > 0) {
           return applyObjectsData(payload.headers, payload.rows, sourceLabel);
         }
         if (updatedIssues) {
-          setSheetStatus('live', `Issues Synced (${sheetIssues.length})`);
+          setSheetStatus('live', `Live Synced (${sheetIssues.length} Issues)`);
           return true;
         }
         return false;
@@ -1461,8 +1562,110 @@
         }).join('');
       }
 
+      function renderAttendanceDashboard() {
+        const tbody = document.getElementById('attTableBody');
+        const pills = document.getElementById('attSummaryPills');
+        if (!tbody || !pills) return;
+
+        const allAtt = sheetAttendance || [];
+        const dateSelect = document.getElementById('filterAttDate');
+
+        const getDateKey = (ts) => {
+          if (!ts) return '';
+          const s = String(ts).trim();
+          const match = s.match(/^(\d{4}-\d{2}-\d{2})/);
+          if (match) return match[1];
+          const d = new Date(s);
+          if (isNaN(d.getTime())) return '';
+          return d.toISOString().slice(0, 10);
+        };
+
+        if (dateSelect) {
+          const currentVal = dateSelect.value || 'ALL';
+          const uniqueDates = [...new Set(allAtt.map((a) => getDateKey(a.timestamp)).filter(Boolean))].sort().reverse();
+          dateSelect.innerHTML = `<option value="ALL">All Dates</option>` +
+            uniqueDates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+          dateSelect.value = (currentVal === 'ALL' || uniqueDates.includes(currentVal)) ? currentVal : 'ALL';
+        }
+
+        const dateFilter = dateSelect?.value || 'ALL';
+        const search = (document.getElementById('searchAttInput')?.value || '').trim().toLowerCase();
+        const branchFilter = document.getElementById('filterAttBranch')?.value || 'ALL';
+        const typeFilter = document.getElementById('filterAttType')?.value || 'ALL';
+
+        const dateScoped = dateFilter === 'ALL'
+          ? allAtt
+          : allAtt.filter((a) => getDateKey(a.timestamp) === dateFilter);
+
+        const filtered = dateScoped.filter((a) => {
+          if (branchFilter !== 'ALL' && a.branch !== branchFilter) return false;
+          if (typeFilter !== 'ALL' && a.type !== typeFilter) return false;
+          if (search) {
+            const hay = `${a.riderName || ''} ${a.branch || ''} ${a.type || ''}`.toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        });
+
+        const inCount = dateScoped.filter((a) => a.type === 'Check In').length;
+        const outCount = dateScoped.filter((a) => a.type === 'Check Out').length;
+
+        pills.innerHTML = `
+          <div class="bg-brand-cream/70 border border-brand-border rounded-xl p-3">
+            <div class="text-[11px] font-bold text-[#7D6E66]">Total Records</div>
+            <div class="text-[20px] font-extrabold text-brand-maroon">${dateScoped.length}</div>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+            <div class="text-[11px] font-bold text-emerald-700">Check In</div>
+            <div class="text-[20px] font-extrabold text-emerald-700">${inCount}</div>
+          </div>
+          <div class="bg-red-50 border border-red-200 rounded-xl p-3">
+            <div class="text-[11px] font-bold text-red-700">Check Out</div>
+            <div class="text-[20px] font-extrabold text-red-700">${outCount}</div>
+          </div>
+        `;
+
+        if (!filtered.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-8 text-center text-[13px] text-[#8B7D74]">
+                No matching attendance records found.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((a) => {
+          const isIn = a.type === 'Check In';
+          const badgeCls = isIn
+            ? 'bg-emerald-100 text-emerald-700'
+            : 'bg-red-100 text-red-700';
+          return `
+            <tr class="hover:bg-brand-cream/40 transition-colors">
+              <td class="py-3 px-4 font-extrabold text-brand-maroon">${escapeHtml(a.riderName || '—')}</td>
+              <td class="py-3 px-4 font-semibold text-[12px] text-[#6E5E56]">${escapeHtml(a.branch || '—')}</td>
+              <td class="py-3 px-4">
+                <span class="inline-block text-[11.5px] font-bold px-2.5 py-1 rounded-lg ${badgeCls}">
+                  ${escapeHtml(a.type)}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-[12px] text-[#7D6E66] whitespace-nowrap">${formatDateShort(a.timestamp)}</td>
+              <td class="py-3 px-4">
+                ${a.selfieUrl
+                  ? `<button type="button" onclick="openPhotoModal('${escapeHtml(a.selfieUrl)}','${escapeHtml(a.riderName)}')" class="text-[11.5px] font-bold text-brand-orange underline cursor-pointer">View Selfie</button>`
+                  : `<span class="text-[11.5px] text-[#9A9086]">—</span>`}
+              </td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                ${formatLocationWithBadge(a.location, a.branch)}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
       // =========================================================================
-      // EVENT LISTENERS FOR NAVIGATION, PIN GATE, ISSUE FORM & PHOTO UPLOAD
+      // NAVIGATION & INNER TABS
       // =========================================================================
       const navFormBtn = document.getElementById('navFormBtn');
       const navDashboardBtn = document.getElementById('navDashboardBtn');
@@ -1491,6 +1694,7 @@
           renderKPIs();
           renderTrendChart();
           renderIssuesDashboard();
+          renderAttendanceDashboard();
         }
       }
 
@@ -1881,6 +2085,36 @@
       document.getElementById('filterIssueBranch')?.addEventListener('change', renderIssuesDashboard);
       document.getElementById('filterIssueDate')?.addEventListener('change', renderIssuesDashboard);
       document.getElementById('filterIssueType')?.addEventListener('change', renderIssuesDashboard);
+
+      document.getElementById('searchAttInput')?.addEventListener('input', renderAttendanceDashboard);
+      document.getElementById('filterAttBranch')?.addEventListener('change', renderAttendanceDashboard);
+      document.getElementById('filterAttDate')?.addEventListener('change', renderAttendanceDashboard);
+      document.getElementById('filterAttType')?.addEventListener('change', renderAttendanceDashboard);
+
+      document.getElementById('exportAttBtn')?.addEventListener('click', () => {
+        if (!sheetAttendance.length) return showToast('info', 'No attendance records to export.');
+        const header = ['ID', 'Type', 'Captain Rider', 'Branch', 'Selfie URL', 'Location', 'Timestamp'];
+        const rows = sheetAttendance.map((a) => [
+          a.id,
+          a.type,
+          a.riderName || '',
+          a.branch || '',
+          a.selfieUrl || '',
+          a.location || '',
+          a.timestamp || '',
+        ]);
+        const csv = [header, ...rows]
+          .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+          .join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'tmart_attendance_review.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
       document.getElementById('refreshSheetBtn')?.addEventListener('click', () => {
         fetchSheetWithTwoTiers(getSavedSheetInput());
       });
