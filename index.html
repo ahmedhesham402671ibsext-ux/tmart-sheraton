@@ -689,6 +689,11 @@
     const ISSUES_STORAGE_KEY = 'tmart_sheraton_issues';
     const RIDERS_STORAGE_KEY = 'tmart_sheraton_riders';
 
+    // إحداثيات الهب المرجعية: 30°06'16.8"N 31°23'05.2"E
+    const HUB_LAT = 30.104667;
+    const HUB_LNG = 31.384778;
+    const MAX_DISTANCE_METERS = 300; // النطاق المسموح به لاعتبار المرسل IN
+
     let isDashboardUnlocked = sessionStorage.getItem('tmart_sheraton_unlocked') === 'true';
     let currentUploadedPhotoBase64 = '';
     let userLocationUrl = '';
@@ -746,6 +751,43 @@
         state === 'error' ? 'bg-red-500' : 'bg-[#9A9086]'
       );
       label.textContent = text;
+    }
+
+    function getDistanceInMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatLocationWithBadge(locUrl) {
+      const url = String(locUrl || '').trim();
+      if (!url || !url.startsWith('http')) {
+        return `<span class="text-[11.5px] text-[#9A9086]">${escapeHtml(url || '—')}</span>`;
+      }
+      const match = url.match(/q=([-\d.]+),([-\d.]+)/);
+      if (!match) {
+        return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:text-blue-800 underline">Open Map</a>`;
+      }
+      const lat = parseFloat(match[1]);
+      const lng = parseFloat(match[2]);
+      const distance = Math.round(getDistanceInMeters(lat, lng, HUB_LAT, HUB_LNG));
+      const isIn = distance <= MAX_DISTANCE_METERS;
+      const badgeClass = isIn
+        ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+        : 'bg-red-100 text-red-700 border border-red-200';
+      const badgeText = isIn ? 'IN' : 'OUT';
+      return `
+        <div class="inline-flex items-center gap-1.5">
+          <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:text-blue-800 underline">Open Map</a>
+          <span title="${distance}m from Hub" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}">${badgeText}</span>
+        </div>
+      `;
     }
 
     // Request user GPS location (Google Maps link)
@@ -1291,8 +1333,6 @@
 
       tbody.innerHTML = filtered.map((iss) => {
         const hasPhoto = Boolean(iss.photo);
-        const locUrl = String(iss.location || '').trim();
-        const hasLocUrl = locUrl.startsWith('http');
         return `
           <tr class="hover:bg-brand-cream/40 transition-colors">
             <td class="py-3 px-4 font-extrabold text-brand-maroon">#${escapeHtml(iss.orderId)}</td>
@@ -1309,9 +1349,7 @@
                 : `<span class="text-[11.5px] text-[#9A9086]">—</span>`}
             </td>
             <td class="py-3 px-4 whitespace-nowrap">
-              ${hasLocUrl
-                ? `<a href="${escapeHtml(locUrl)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:text-blue-800 underline">Open Map</a>`
-                : `<span class="text-[11.5px] text-[#9A9086]">${escapeHtml(locUrl || '—')}</span>`}
+              ${formatLocationWithBadge(iss.location)}
             </td>
             <td class="py-3 px-4 text-[12px] text-[#6E5E56] max-w-[180px] truncate" title="${escapeHtml(iss.notes || '')}">${escapeHtml(iss.notes || '—')}</td>
           </tr>
