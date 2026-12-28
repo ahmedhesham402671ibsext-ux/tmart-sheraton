@@ -824,6 +824,14 @@
       }
     }
 
+    function getSavedRiders() {
+      try {
+        return JSON.parse(localStorage.getItem(RIDERS_STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
     function renderRiderDatalist() {
       const datalist = document.getElementById('riderNamesList');
       if (!datalist) return;
