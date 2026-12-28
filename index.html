@@ -1969,7 +1969,7 @@
       const submitBtn = e.target.querySelector('button[type="submit"]');
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Checking Location...';
+        submitBtn.textContent = 'Submitting...';
       }
 
       const locUrl = await requestUserLocation();
