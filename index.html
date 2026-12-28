@@ -731,20 +731,19 @@
         }
         const lat = parseFloat(match[1]);
         const lng = parseFloat(match[2]);
-        const targetBranch = BRANCH_COORDS[String(branchName || '').trim()];
-        if (!targetBranch) {
-          return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:text-blue-800 underline">Open Map</a>`;
-        }
+        const branchKey = String(branchName || '').trim();
+        const targetBranch = BRANCH_COORDS[branchKey] || { lat: HUB_LAT, lng: HUB_LNG };
         const distance = Math.round(getDistanceInMeters(lat, lng, targetBranch.lat, targetBranch.lng));
         const isIn = distance <= MAX_DISTANCE_METERS;
         const badgeClass = isIn
           ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
           : 'bg-red-100 text-red-700 border border-red-200';
         const badgeText = isIn ? 'IN' : 'OUT';
+        const labelBranch = BRANCH_COORDS[branchKey] ? branchKey : 'Masaken Sheraton (Default)';
         return `
           <div class="inline-flex items-center gap-1.5">
             <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:text-blue-800 underline">Open Map</a>
-            <span title="${distance}m from ${escapeHtml(branchName)}" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}">${badgeText}</span>
+            <span title="${distance}m from ${escapeHtml(labelBranch)}" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}">${badgeText}</span>
           </div>
         `;
       }
@@ -1561,35 +1560,35 @@
         if (photoRequiredStar) photoRequiredStar.classList.add('hidden');
         if (photoRequiredHint) photoRequiredHint.classList.add('hidden');
         if (photoOptionalHint) photoOptionalHint.classList.remove('hidden');
-      });
-
-      document.getElementById('dashboardDateFilter').addEventListener('change', (e) => {
+      document.getElementById('dashboardDateFilter')?.addEventListener('change', (e) => {
         selectedDateFilter = e.target.value;
         renderKPIs();
         renderTrendChart();
         renderIssuesDashboard();
       });
 
-      document.getElementById('chartFromDate').addEventListener('change', (e) => {
+      document.getElementById('chartFromDate')?.addEventListener('change', (e) => {
         chartFromDateIdx = Number(e.target.value) || 0;
         renderTrendChart();
       });
-      document.getElementById('chartToDate').addEventListener('change', (e) => {
+      document.getElementById('chartToDate')?.addEventListener('change', (e) => {
         chartToDateIdx = Number(e.target.value) || 0;
         renderTrendChart();
       });
-      document.getElementById('resetChartRangeBtn').addEventListener('click', () => {
+      document.getElementById('resetChartRangeBtn')?.addEventListener('click', () => {
         if (!dashboardData.length) return;
         chartFromDateIdx = 0;
         chartToDateIdx = dashboardData.length - 1;
-        document.getElementById('chartFromDate').value = '0';
-        document.getElementById('chartToDate').value = String(chartToDateIdx);
+        const fromEl = document.getElementById('chartFromDate');
+        const toEl = document.getElementById('chartToDate');
+        if (fromEl) fromEl.value = '0';
+        if (toEl) toEl.value = String(chartToDateIdx);
         renderTrendChart();
       });
 
-      document.getElementById('kpiSelectBtn').addEventListener('click', (e) => {
+      document.getElementById('kpiSelectBtn')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        document.getElementById('kpiSelectMenu').classList.toggle('hidden');
+        document.getElementById('kpiSelectMenu')?.classList.toggle('hidden');
       });
       document.addEventListener('click', (e) => {
         const menu = document.getElementById('kpiSelectMenu');
@@ -1599,11 +1598,11 @@
         }
       });
 
-      document.getElementById('searchIssuesInput').addEventListener('input', renderIssuesDashboard);
-      document.getElementById('filterIssueBranch').addEventListener('change', renderIssuesDashboard);
-      document.getElementById('filterIssueDate').addEventListener('change', renderIssuesDashboard);
-      document.getElementById('filterIssueType').addEventListener('change', renderIssuesDashboard);
-      document.getElementById('refreshSheetBtn').addEventListener('click', () => {
+      document.getElementById('searchIssuesInput')?.addEventListener('input', renderIssuesDashboard);
+      document.getElementById('filterIssueBranch')?.addEventListener('change', renderIssuesDashboard);
+      document.getElementById('filterIssueDate')?.addEventListener('change', renderIssuesDashboard);
+      document.getElementById('filterIssueType')?.addEventListener('change', renderIssuesDashboard);
+      document.getElementById('refreshSheetBtn')?.addEventListener('click', () => {
         fetchSheetWithTwoTiers(getSavedSheetInput());
       });
 
@@ -1635,12 +1634,12 @@
       });
 
       document.getElementById('openSheetModalBtn').addEventListener('click', () => {
-        document.getElementById('sheetUrlInput').value = getSavedSheetInput();
-        document.getElementById('sheetModal').classList.remove('hidden');
+      document.getElementById('openCsvModalBtn')?.addEventListener('click', () => {
+        document.getElementById('csvModal')?.classList.remove('hidden');
       });
-      ['closeSheetModalBtn', 'cancelSheetModalBtn'].forEach((id) => {
-        document.getElementById(id).addEventListener('click', () => {
-          document.getElementById('sheetModal').classList.add('hidden');
+      ['closeCsvModalBtn', 'cancelCsvModalBtn'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('click', () => {
+          document.getElementById('csvModal')?.classList.add('hidden');
         });
       });
       document.getElementById('saveSheetUrlBtn').addEventListener('click', () => {
