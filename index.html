@@ -221,18 +221,39 @@
                 <label for="riderName" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
                   Captain Rider <span class="text-brand-orange">*</span>
                 </label>
-                <input
-                  type="text"
+                <select
                   id="riderName"
                   name="riderName"
-                  list="riderNamesList"
-                  placeholder="Type or select Captain Rider (English)"
-                  autocomplete="off"
-                  class="w-full h-[46px] bg-white border border-brand-border rounded-[12px] px-4 text-[14px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors"
-                />
-                <datalist id="riderNamesList"></datalist>
+                  class="custom-select w-full h-[46px] bg-white border border-brand-border rounded-[12px] pl-4 pr-10 text-[14px] font-medium text-brand-maroon focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors cursor-pointer"
+                >
+                  <option value="" disabled selected>Select Captain Rider...</option>
+                  <option value="Abdalla adel">Abdalla adel</option>
+                  <option value="Amr Essam">Amr Essam</option>
+                  <option value="Ashraf gamal">Ashraf gamal</option>
+                  <option value="Eslam tamer">Eslam tamer</option>
+                  <option value="Gamal Salama">Gamal Salama</option>
+                  <option value="Hassan Khaled">Hassan Khaled</option>
+                  <option value="Mahmoud shehata">Mahmoud shehata</option>
+                  <option value="mohamed abd elkader">mohamed abd elkader</option>
+                  <option value="Mohamed Khalifa">Mohamed Khalifa</option>
+                  <option value="Mohamed Ramadan">Mohamed Ramadan</option>
+                  <option value="Mustafa Elhawary">Mustafa Elhawary</option>
+                  <option value="Youssef Ibrahim">Youssef Ibrahim</option>
+                  <option value="dyaa Abd Elkader">dyaa Abd Elkader</option>
+                  <option value="Eslam mohamed">Eslam mohamed</option>
+                  <option value="karem elsaify">karem elsaify</option>
+                  <option value="ahmed Mselhy">ahmed Mselhy</option>
+                  <option value="Youssef Salama">Youssef Salama</option>
+                  <option value="Youssef Zain">Youssef Zain</option>
+                  <option value="abdelhamed khaled">abdelhamed khaled</option>
+                  <option value="Ahmed Samir">Ahmed Samir</option>
+                  <option value="Mohamed ashraf">Mohamed ashraf</option>
+                  <option value="Abdelrahman Atef">Abdelrahman Atef</option>
+                  <option value="youssef Haroun">youssef Haroun</option>
+                  <option value="Ibrahem Askar">Ibrahem Askar</option>
+                </select>
                 <p class="text-[11px] text-[#8B7D74] mt-1">
-                  Previously entered names are saved automatically for quick selection.
+                  Your selected name will be saved automatically for future submissions.
                 </p>
               </div>
 
@@ -387,15 +408,37 @@
                 <label for="attRiderName" class="block text-[12.5px] font-bold text-brand-maroon mb-1.5">
                   Captain Rider <span class="text-brand-orange">*</span>
                 </label>
-                <input
-                  type="text"
+                <select
                   id="attRiderName"
                   name="attRiderName"
-                  list="riderNamesList"
-                  placeholder="Type or select Captain Rider (English)"
-                  autocomplete="off"
-                  class="w-full h-[46px] bg-white border border-brand-border rounded-[12px] px-4 text-[14px] font-medium text-brand-maroon placeholder:text-[#9A9086] focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors"
-                />
+                  class="custom-select w-full h-[46px] bg-white border border-brand-border rounded-[12px] pl-4 pr-10 text-[14px] font-medium text-brand-maroon focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors cursor-pointer"
+                >
+                  <option value="" disabled selected>Select Captain Rider...</option>
+                  <option value="Abdalla adel">Abdalla adel</option>
+                  <option value="Amr Essam">Amr Essam</option>
+                  <option value="Ashraf gamal">Ashraf gamal</option>
+                  <option value="Eslam tamer">Eslam tamer</option>
+                  <option value="Gamal Salama">Gamal Salama</option>
+                  <option value="Hassan Khaled">Hassan Khaled</option>
+                  <option value="Mahmoud shehata">Mahmoud shehata</option>
+                  <option value="mohamed abd elkader">mohamed abd elkader</option>
+                  <option value="Mohamed Khalifa">Mohamed Khalifa</option>
+                  <option value="Mohamed Ramadan">Mohamed Ramadan</option>
+                  <option value="Mustafa Elhawary">Mustafa Elhawary</option>
+                  <option value="Youssef Ibrahim">Youssef Ibrahim</option>
+                  <option value="dyaa Abd Elkader">dyaa Abd Elkader</option>
+                  <option value="Eslam mohamed">Eslam mohamed</option>
+                  <option value="karem elsaify">karem elsaify</option>
+                  <option value="ahmed Mselhy">ahmed Mselhy</option>
+                  <option value="Youssef Salama">Youssef Salama</option>
+                  <option value="Youssef Zain">Youssef Zain</option>
+                  <option value="abdelhamed khaled">abdelhamed khaled</option>
+                  <option value="Ahmed Samir">Ahmed Samir</option>
+                  <option value="Mohamed ashraf">Mohamed ashraf</option>
+                  <option value="Abdelrahman Atef">Abdelrahman Atef</option>
+                  <option value="youssef Haroun">youssef Haroun</option>
+                  <option value="Ibrahem Askar">Ibrahem Askar</option>
+                </select>
               </div>
 
               <!-- Selfie Capture (Required) -->
@@ -1008,7 +1051,11 @@
         const input = document.getElementById(id);
         if (!input) return;
         input.value = lockedName;
-        input.readOnly = true;
+        if (input.tagName === 'SELECT') {
+          input.disabled = true;
+        } else {
+          input.readOnly = true;
+        }
         input.classList.add('bg-brand-cream/70', 'cursor-not-allowed');
       });
     }
