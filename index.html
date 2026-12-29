@@ -274,7 +274,6 @@
                   <option value="Missing Item & Cancelled">Missing Item &amp; Cancelled</option>
                   <option value="Basket Not Packed">Basket Not Packed</option>
                   <option value="Drink Not Reported to Barista">Drink Not Reported to Barista</option>
-                  <option value="Koffee Kulture Delay">Koffee Kulture Delay</option>
                   <option value="Every Day Delay">Every Day Delay</option>
                 </select>
               </div>
@@ -411,8 +410,8 @@
                   Captain Rider <span class="text-brand-orange">*</span>
                 </label>
                 <select
-                  id="attRiderName"
-                  name="attRiderName"
+                  id="riderName"
+                  name="riderName"
                   class="custom-select w-full h-[46px] bg-white border border-brand-border rounded-[12px] pl-4 pr-10 text-[14px] font-medium text-brand-maroon focus:outline-none focus:ring-2 focus:ring-brand-orange/30 focus:border-brand-orange transition-colors cursor-pointer"
                 >
                   <option value="" disabled selected>Select Captain Rider...</option>
@@ -747,7 +746,6 @@
               <option value="Missing Item & Cancelled">Missing Item &amp; Cancelled</option>
               <option value="Basket Not Packed">Basket Not Packed</option>
               <option value="Drink Not Reported to Barista">Drink Not Reported to Barista</option>
-              <option value="Koffee Kulture Delay">Koffee Kulture Delay</option>
               <option value="Every Day Delay">Every Day Delay</option>
             </select>
             <button
@@ -1066,28 +1064,21 @@
     }
 
     function applyLockedRiderName() {
-      const lockedName = (localStorage.getItem(LOCKED_RIDER_KEY) || '').trim();
-      if (!lockedName) return;
+      localStorage.removeItem(LOCKED_RIDER_KEY);
       ['riderName', 'attRiderName'].forEach((id) => {
         const input = document.getElementById(id);
         if (!input) return;
-        input.value = lockedName;
         if (input.tagName === 'SELECT') {
-          input.disabled = true;
+          input.disabled = false;
         } else {
-          input.readOnly = true;
+          input.readOnly = false;
         }
-        input.classList.add('bg-brand-cream/70', 'cursor-not-allowed');
+        input.classList.remove('bg-brand-cream/70', 'cursor-not-allowed');
       });
     }
 
-    function lockRiderName(name) {
-      const clean = String(name || '').trim();
-      if (!clean) return;
-      if (!localStorage.getItem(LOCKED_RIDER_KEY)) {
-        localStorage.setItem(LOCKED_RIDER_KEY, clean);
-      }
-      applyLockedRiderName();
+    function lockRiderName() {
+      // Protection removed: riders can freely select any name.
     }
 
     function renderRiderDatalist() {
@@ -1581,7 +1572,6 @@
         'Missing Item & Cancelled',
         'Basket Not Packed',
         'Drink Not Reported to Barista',
-        'Koffee Kulture Delay',
         'Every Day Delay',
       ];
 
