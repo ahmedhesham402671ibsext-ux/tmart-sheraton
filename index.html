@@ -251,8 +251,8 @@
                   <option value="Abdelrahman Atef">Abdelrahman Atef</option>
                   <option value="youssef Haroun">youssef Haroun</option>
                   <option value="Ibrahem Askar">Ibrahem Askar</option>
-                  <option value="CR. Ahmed Hesham">CR. Ahmed Hesham</option>
-                  <option value="CR. kerolos">CR. kerolos</option>
+                  <option value="CRP. Ahmed Hesham">CRP. Ahmed Hesham</option>
+                  <option value="CRP. kerolos">CRP. kerolos</option>
                 </select>
                 <p class="text-[11px] text-[#8B7D74] mt-1">
                   Your selected name will be saved automatically for future submissions.
@@ -440,8 +440,8 @@
                   <option value="Abdelrahman Atef">Abdelrahman Atef</option>
                   <option value="youssef Haroun">youssef Haroun</option>
                   <option value="Ibrahem Askar">Ibrahem Askar</option>
-                  <option value="CR. Ahmed Hesham">CR. Ahmed Hesham</option>
-                  <option value="CR. kerolos">CR. kerolos</option>
+                  <option value="CRP. Ahmed Hesham">CRP. Ahmed Hesham</option>
+                  <option value="CRP. kerolos">CRP. kerolos</option>
                 </select>
               </div>
 
@@ -901,7 +901,7 @@
     const HUB_LAT = 30.104667;
     const HUB_LNG = 31.384778;
     const MAX_DISTANCE_METERS = 300; // النطاق المسموح به لاعتبار المرسل IN
-    const EXEMPT_RIDERS = ['CR. Ahmed Hesham', 'CR. kerolos']; // كباتن متنقلين (بدون لوكيشن أو IN/OUT)
+    const EXEMPT_RIDERS = ['CRP. Ahmed Hesham', 'CRP. kerolos']; // كباتن متنقلين (بدون إجبارية لوكيشن ودائماً IN)
 
     function isExemptRider(riderName) {
       return EXEMPT_RIDERS.includes(String(riderName || '').trim());
@@ -996,7 +996,16 @@
 
     function formatLocationWithBadge(locUrl, branchName, riderName) {
       if (isExemptRider(riderName)) {
-        return `<span class="text-[11.5px] font-semibold text-[#9A9086]">—</span>`;
+        const url = String(locUrl || '').trim();
+        const linkHtml = (url && url.startsWith('http'))
+          ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-[11.5px] font-bold text-blue-600 hover:text-blue-800 underline">Open Map</a>`
+          : '';
+        return `
+          <div class="inline-flex items-center gap-1.5">
+            ${linkHtml}
+            <span title="Always IN (Mobile/Exempt)" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-200">IN</span>
+          </div>
+        `;
       }
       const url = String(locUrl || '').trim();
       if (!url || !url.startsWith('http')) {
